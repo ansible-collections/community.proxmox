@@ -174,6 +174,16 @@ def compare_list_of_dicts(existing_list, new_list, uid, params_to_ignore=None):
     return items_to_create, items_to_update
 
 
+def task_exitstatus_ok(exitstatus) -> bool:
+    """Whether a finished task succeeded, possibly with warnings.
+
+    Proxmox VE ends a task that logged warnings with the exit status
+    ``WARNINGS: <count>`` and does not treat it as an error.
+    """
+    exitstatus = to_native(exitstatus or "")
+    return exitstatus == "OK" or exitstatus.startswith("WARNINGS")
+
+
 def is_not_found_error(exception: Exception) -> bool:
     """Check if the exception is a not found error."""
     error_str = str(exception).lower()
@@ -205,7 +215,7 @@ class ProxmoxAnsible:
         except Exception as e:
             module.fail_json(msg=f"{e}", exception=traceback.format_exc())
 
-    def _connect(self):
+    def _connect(self, fail_on_error=True):
         api_host = self.module.params["api_host"]
         api_port = self.module.params["api_port"]
         api_user = self.module.params["api_user"]
@@ -255,6 +265,8 @@ class ProxmoxAnsible:
         try:
             return ProxmoxAPI(*api_host, timeout=api_timeout, **auth_args)
         except Exception as e:
+            if not fail_on_error:
+                raise
             self.module.fail_json(msg=f"{e}", exception=traceback.format_exc())
 
     def version(self):
@@ -367,8 +379,7 @@ class ProxmoxAnsible:
         """
         try:
             status = self.proxmox_api.nodes(node).tasks(taskid).status.get()
-            exitstatus = to_native(status.get("exitstatus") or "")
-            return status["status"] == "stopped" and (exitstatus == "OK" or exitstatus.startswith("WARN"))
+            return status["status"] == "stopped" and task_exitstatus_ok(status.get("exitstatus"))
         except Exception as e:
             self.module.fail_json(msg=f"Unable to retrieve API task ID from node {node}: {e}")
 
@@ -386,7 +397,7 @@ class ProxmoxAnsible:
         """
         try:
             status = self.proxmox_api.nodes(node).tasks(taskid).status.get()
-            return status["status"] == "stopped" and status["exitstatus"] != "OK"
+            return status["status"] == "stopped" and not task_exitstatus_ok(status.get("exitstatus"))
         except Exception as e:
             self.module.fail_json(msg=f"Unable to retrieve API task ID from node {node}: {e}")
 
@@ -410,7 +421,7 @@ class ProxmoxAnsible:
                 self.module.fail_json(msg=f"Unable to retrieve API task ID from node {node_name}: {e}")
 
             if status["status"] == "stopped":
-                if status["exitstatus"] == "OK":
+                if task_exitstatus_ok(status.get("exitstatus")):
                     return True, None
                 else:
                     return False, status["exitstatus"]
