@@ -208,6 +208,29 @@ def _present_params(**overrides):
     return params
 
 
+@pytest.mark.parametrize(
+    ("requested", "expected"),
+    [
+        pytest.param({}, {}, id="omitted"),
+        pytest.param({"tags": ["service"]}, {"tags": "service"}, id="single"),
+        pytest.param({"tags": ["service", "monitoring"]}, {"tags": "service;monitoring"}, id="multiple"),
+    ],
+)
+def test_create_lxc_tags_payload(lxc_ansible, requested, expected):
+    lxc_ansible.params = _present_params(**requested)
+    lxc_ansible.proxmox_api.cluster.resources.get.return_value = []
+    node = lxc_ansible.proxmox_api.nodes.return_value
+    template = lxc_ansible.params["ostemplate"]
+    node.storage.return_value.content.get.return_value = [{"volid": template}]
+    node.tasks.return_value.status.get.return_value = {"status": "stopped", "exitstatus": "OK"}
+    lxc_ansible.module.exit_json.side_effect = SystemExit
+
+    with pytest.raises(SystemExit):
+        lxc_ansible.lxc_present(100, "ct1", "node1", update=True, force=False)
+
+    node.lxc.create.assert_called_once_with(vmid=100, ostemplate=template, hostname="ct1", force=0, **expected)
+
+
 def test_present_force_removes_existing_container_before_create(lxc_ansible):
     lxc_ansible.params = _present_params()
     lxc_ansible.get_lxc_resource = MagicMock(return_value={"id": "lxc/100", "node": "node1", "name": "ct1"})

@@ -1270,7 +1270,9 @@ class ProxmoxLxcAnsible(ProxmoxAnsible):
         if "startup" in kwargs:
             kwargs["startup"] = ",".join(kwargs.pop("startup"))
 
-        self.validate_tags(kwargs.get("tags", []))
+        if "tags" in kwargs:
+            self.validate_tags(kwargs["tags"])
+            kwargs["tags"] = _LIST_FIELDS["tags"].join(kwargs["tags"])
 
         if self.VZ_TYPE == "lxc":
             if "cpus" in kwargs:

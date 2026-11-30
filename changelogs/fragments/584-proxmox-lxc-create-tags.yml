@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - proxmox - serialize LXC tags as a semicolon-separated string when creating a container (https://github.com/ansible-collections/community.proxmox/issues/584).
