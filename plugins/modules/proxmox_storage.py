@@ -32,7 +32,8 @@ options:
   type:
     description:
       - The storage type/protocol to use when adding the storage.
-    choices: ['btrfs', 'cephfs', 'cifs', 'dir', 'drbd', 'esxi', 'iscsi', 'iscsidirect', 'lvm', 'lvmthin', 'nfs', 'pbs', 'rbd', 'zfs', 'zfspool']
+      - V(linstor) adds the C(drbd) storage type of the LINSTOR C(linstor-proxmox) plugin, which must be installed on the nodes.
+    choices: ['btrfs', 'cephfs', 'cifs', 'dir', 'esxi', 'iscsi', 'iscsidirect', 'linstor', 'lvm', 'lvmthin', 'nfs', 'pbs', 'rbd', 'zfs', 'zfspool']
     type: str
   nodes:
     description:
@@ -278,9 +279,9 @@ options:
           - Using a V(yes)/V(no) value serves as a shortcut to using the target path in this field
         type: str
         default: "no"
-  drbd_options:
+  linstor_options:
     description:
-      - Extended information for adding LINSTOR storage, the V(drbd) type of the C(linstor-proxmox) plugin.
+      - Extended information for adding LINSTOR storage with the C(linstor-proxmox) plugin.
       - The plugin must be installed on the node serving the API, since it registers the storage type and its options.
       - See U(https://github.com/LINBIT/linstor-proxmox) for the plugin.
     type: dict
@@ -741,9 +742,9 @@ EXAMPLES = r"""
   community.proxmox.proxmox_storage:
     state: present
     name: linstor-storage
-    type: drbd
+    type: linstor
     content: ["images", "rootdir"]
-    drbd_options:
+    linstor_options:
       resourcegroup: pve-rg
       controller: 192.168.1.10,192.168.1.11
 """
@@ -775,6 +776,10 @@ PROXMOX_FIELD_TRANSLATIONS = {
     "skip_cert_verification": "skip-cert-verification",
     "data_pool": "data-pool",
     "zfs_base_path": "zfs-base-path",
+}
+
+PROXMOX_TYPE_TRANSLATIONS = {
+    "linstor": "drbd",
 }
 
 
@@ -817,10 +822,10 @@ def module_args():
                 "cephfs",
                 "cifs",
                 "dir",
-                "drbd",
                 "esxi",
                 "iscsi",
                 "iscsidirect",
+                "linstor",
                 "lvm",
                 "lvmthin",
                 "nfs",
@@ -891,7 +896,7 @@ def module_args():
                 **module_file_storage_args(),
             },
         ),
-        drbd_options=dict(
+        linstor_options=dict(
             type="dict",
             options={
                 "resourcegroup": dict(type="str", required=True),
@@ -1073,7 +1078,7 @@ class ProxmoxNodeAnsible(ProxmoxAnsible):
         }
         deletable_params = [
             PROXMOX_FIELD_TRANSLATIONS.get(key, key)
-            for key in self.params.get(f"{current_storage['type']}_options") or {}
+            for key in self.params.get(f"{self.params.get('type')}_options") or {}
             if key not in PROXMOX_FIELD_READONLY
         ]
         deletable_params += ["nodes", "bwlimit"]
@@ -1088,7 +1093,7 @@ class ProxmoxNodeAnsible(ProxmoxAnsible):
 
     def run(self):
         storage_name = self.params.get("name")
-        storage_type = self.params.get("type")
+        storage_type = PROXMOX_TYPE_TRANSLATIONS.get(self.params.get("type"), self.params.get("type"))
         state = self.params.get("state")
 
         current_storage = self._get_storage(storage_name)
