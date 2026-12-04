@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - proxmox_storage - in check mode, build the ``after`` side of the diff from the current storage with the pending update applied, so properties set by Proxmox (such as ``shared`` on NFS storages) are no longer shown as removed, and a storage that would be deleted shows as ``None`` (https://github.com/ansible-collections/community.proxmox/issues/586).
