@@ -26,16 +26,17 @@ class TestProxmoxKvmModule(ModuleTestCase):
         super().setUp()
         proxmox_utils.HAS_PROXMOXER = True
         self.module = proxmox_kvm
-        self.connect_mock = patch(
-            "ansible_collections.community.proxmox.plugins.module_utils.proxmox.ProxmoxAnsible._connect"
-        ).start()
-        self.get_node_mock = patch.object(proxmox_utils.ProxmoxAnsible, "get_node").start()
-        self.get_vm_mock = patch.object(proxmox_utils.ProxmoxAnsible, "get_vm").start()
-        self.create_vm_mock = patch.object(proxmox_kvm.ProxmoxKvmAnsible, "create_vm").start()
+        self.connect_mock = self._start_patch(
+            patch("ansible_collections.community.proxmox.plugins.module_utils.proxmox.ProxmoxAnsible._connect")
+        )
+        self.get_node_mock = self._start_patch(patch.object(proxmox_utils.ProxmoxAnsible, "get_node"))
+        self.get_vm_mock = self._start_patch(patch.object(proxmox_utils.ProxmoxAnsible, "get_vm"))
+        self.create_vm_mock = self._start_patch(patch.object(proxmox_kvm.ProxmoxKvmAnsible, "create_vm"))
 
-    def tearDown(self):
-        patch.stopall()
-        super().tearDown()
+    def _start_patch(self, patcher):
+        # start() returns the mock, which has no stop(), so the patcher is what has to be stopped
+        self.addCleanup(patcher.stop)
+        return patcher.start()
 
     def test_module_fail_when_required_args_missing(self):
         with self.assertRaises(AnsibleFailJson), set_module_args({}):
