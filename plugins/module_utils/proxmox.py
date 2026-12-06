@@ -431,6 +431,8 @@ class ProxmoxAnsible:
                     return False, ProxmoxAnsible.TASK_TIMED_OUT
                 sleep(1)
 
+        return False, ProxmoxAnsible.TASK_TIMED_OUT
+
     def upid_to_node(self, upid):
         """
         Extract the node name from a UPID.

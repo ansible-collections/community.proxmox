@@ -89,3 +89,11 @@ def test_task_with_error_is_failed():
     assert proxmox.api_task_ok("pve", "UPID:pve:1") is False
     assert proxmox.api_task_failed("pve", "UPID:pve:1") is True
     assert proxmox.api_task_complete("pve", "UPID:pve:1", 1) == (False, "command failed")
+
+
+def test_api_task_complete_zero_timeout():
+    """A zero timeout returns a timeout result without querying task status."""
+    proxmox = _proxmox_with_task_status({"status": "running"})
+
+    assert proxmox.api_task_complete("pve", "UPID:pve:1", 0) == (False, ProxmoxAnsible.TASK_TIMED_OUT)
+    proxmox.proxmox_api.nodes.assert_not_called()
