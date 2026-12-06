@@ -1,2 +1,2 @@
 bugfixes:
-  - return a timeout result instead of raising a TypeError when a Proxmox task is awaited with a timeout of zero.
+  - return a timeout result instead of raising a TypeError when a Proxmox task is awaited with a timeout of zero (https://github.com/ansible-collections/community.proxmox/pull/590).
