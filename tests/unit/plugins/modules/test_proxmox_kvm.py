@@ -34,10 +34,7 @@ class TestProxmoxKvmModule(ModuleTestCase):
         self.create_vm_mock = patch.object(proxmox_kvm.ProxmoxKvmAnsible, "create_vm").start()
 
     def tearDown(self):
-        self.create_vm_mock.stop()
-        self.get_vm_mock.stop()
-        self.get_node_mock.stop()
-        self.connect_mock.stop()
+        patch.stopall()
         super().tearDown()
 
     def test_module_fail_when_required_args_missing(self):
@@ -198,3 +195,35 @@ def test_wait_for_task_returns_true_when_the_task_succeeds(mock_sleep):
 
     assert kvm.wait_for_task("pve", "UPID:pve:1") is True
     kvm.module.fail_json.assert_not_called()
+
+
+@pytest.mark.parametrize("description", ["Built by Ansible", None])
+def test_clone_passes_description_to_the_api(description):
+    kvm = proxmox_kvm.ProxmoxKvmAnsible.__new__(proxmox_kvm.ProxmoxKvmAnsible)
+    kvm.module = MagicMock()
+    kvm.module.params = {
+        "api_user": "user@pve",
+        "api_password": "password",
+        "api_host": "host",
+        "args": None,
+        "skiplock": None,
+        "clone": "template.local",
+        "description": description,
+        "format": None,
+        "full": True,
+        "pool": None,
+        "snapname": None,
+        "storage": None,
+        "target": None,
+    }
+    kvm.proxmox_api = MagicMock()
+    kvm.version = MagicMock(return_value=proxmox_kvm.LooseVersion("9.0"))
+    kvm.wait_for_task = MagicMock(return_value=True)
+
+    assert kvm.create_vm(100, 200, "pve", "clone.local", None, None, None, None, False, False) is True
+
+    clone = kvm.proxmox_api.nodes.return_value.qemu.return_value.clone
+    expected = {"newid": 200, "name": "clone.local", "full": 1}
+    if description is not None:
+        expected["description"] = description
+    clone.post.assert_called_once_with(**expected)
