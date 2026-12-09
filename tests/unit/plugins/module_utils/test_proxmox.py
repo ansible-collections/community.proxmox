@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, call, patch
 
 import pytest
 
@@ -89,3 +89,73 @@ def test_task_with_error_is_failed():
     assert proxmox.api_task_ok("pve", "UPID:pve:1") is False
     assert proxmox.api_task_failed("pve", "UPID:pve:1") is True
     assert proxmox.api_task_complete("pve", "UPID:pve:1", 1) == (False, "command failed")
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        ({"status": "stopped", "exitstatus": "OK"}, (True, None)),
+        ({"status": "stopped", "exitstatus": "WARNINGS: 2"}, (True, None)),
+        ({"status": "stopped", "exitstatus": "command failed"}, (False, "command failed")),
+        ({"status": "running"}, (False, ProxmoxAnsible.TASK_TIMED_OUT)),
+    ],
+)
+def test_api_task_complete_zero_timeout(status, expected):
+    """Check the task once even with zero timeout, without sleeping."""
+    proxmox = _proxmox_with_task_status(status)
+    get = proxmox.proxmox_api.nodes.return_value.tasks.return_value.status.get
+
+    with patch("ansible_collections.community.proxmox.plugins.module_utils.proxmox.sleep") as sleep:
+        assert proxmox.api_task_complete("pve", "UPID:pve:1", 0) == expected
+
+    get.assert_called_once_with()
+    sleep.assert_not_called()
+    proxmox.module.fail_json.assert_not_called()
+
+
+@pytest.mark.parametrize("timeout", [0, 1, 3])
+def test_api_task_complete_query_error(timeout):
+    """Report a status query error rather than masking it as a timeout."""
+    proxmox = _proxmox_with_task_status({})
+    get = proxmox.proxmox_api.nodes.return_value.tasks.return_value.status.get
+    get.side_effect = ConnectionError("synthetic transport error")
+    proxmox.module.fail_json.side_effect = RuntimeError("fail_json")
+
+    with patch("ansible_collections.community.proxmox.plugins.module_utils.proxmox.sleep") as sleep, pytest.raises(
+        RuntimeError, match="fail_json"
+    ):
+        proxmox.api_task_complete("pve", "UPID:pve:1", timeout)
+
+    get.assert_called_once_with()
+    sleep.assert_not_called()
+    proxmox.module.fail_json.assert_called_once_with(
+        msg="Unable to retrieve API task ID from node pve: synthetic transport error"
+    )
+
+
+@pytest.mark.parametrize(
+    ("timeout", "states", "expected", "sleeps"),
+    [
+        (1, [{"status": "running"}], (False, ProxmoxAnsible.TASK_TIMED_OUT), 0),
+        (2, [{"status": "running"}, {"status": "stopped", "exitstatus": "OK"}], (True, None), 1),
+        (
+            2,
+            [{"status": "running"}, {"status": "stopped", "exitstatus": "command failed"}],
+            (False, "command failed"),
+            1,
+        ),
+        (3, [{"status": "running"}] * 3, (False, ProxmoxAnsible.TASK_TIMED_OUT), 2),
+    ],
+)
+def test_api_task_complete_positive_timeout(timeout, states, expected, sleeps):
+    """Preserve the existing polling budget and terminal task results."""
+    proxmox = _proxmox_with_task_status({})
+    get = proxmox.proxmox_api.nodes.return_value.tasks.return_value.status.get
+    get.side_effect = states
+
+    with patch("ansible_collections.community.proxmox.plugins.module_utils.proxmox.sleep") as sleep:
+        assert proxmox.api_task_complete("pve", "UPID:pve:1", timeout) == expected
+
+    assert get.call_count == len(states)
+    assert sleep.call_args_list == [call(1)] * sleeps
+    proxmox.module.fail_json.assert_not_called()
