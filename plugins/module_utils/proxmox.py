@@ -409,12 +409,12 @@ class ProxmoxAnsible:
             node_name(str): Proxmox node name where the task is running.
             task_id(str): ID of the running task.
             timeout(int): Timeout in seconds to wait for the task to complete.
+                A zero timeout queries the task once without waiting between queries.
 
         Returns:
             tuple[bool, str]: Task completion status and `exitstatus` message when status=False.
         """
-        status = {}
-        while timeout:
+        while True:
             try:
                 status = self.proxmox_api.nodes(node_name).tasks(task_id).status.get()
             except Exception as e:
@@ -430,8 +430,6 @@ class ProxmoxAnsible:
                 if timeout <= 0:
                     return False, ProxmoxAnsible.TASK_TIMED_OUT
                 sleep(1)
-
-        return False, ProxmoxAnsible.TASK_TIMED_OUT
 
     def upid_to_node(self, upid):
         """
