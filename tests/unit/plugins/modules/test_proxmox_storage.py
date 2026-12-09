@@ -623,6 +623,52 @@ class TestProxmoxStorageModule(ModuleTestCase):
             }
         ]
 
+    def test_update_storage_check_mode_diff_keeps_api_set_properties(self):
+        # Proxmox sets properties such as "shared" itself. The check mode diff
+        # must not show them as removed (issue #586).
+        current = {**TEST_SCENARIOS[0]["expected_payload"], "nodes": "pve01", "shared": 1, "digest": "mock"}
+        self.mock_api_storage.get.return_value = current
+
+        result = self._run_module(
+            {**self._diff_mode(update=True, **TEST_SCENARIOS[0]["args"]), "_ansible_check_mode": True}
+        )
+
+        assert result["changed"] is True
+        assert not self.mock_api_storage.put.called
+        assert result["diff"] == [
+            {
+                "before_header": "cephfs-storage (cephfs)",
+                "before": {**TEST_SCENARIOS[0]["expected_payload"], "nodes": "pve01", "shared": 1},
+                "after_header": "cephfs-storage (cephfs)",
+                "after": {**TEST_SCENARIOS[0]["expected_payload"], "shared": 1},
+            }
+        ]
+
+    def test_update_storage_check_mode_diff_unchanged(self):
+        self.mock_api_storage.get.return_value = {
+            **TEST_SCENARIOS[0]["expected_payload"],
+            "shared": 1,
+            "digest": "mock",
+        }
+
+        result = self._run_module(
+            {**self._diff_mode(update=True, **TEST_SCENARIOS[0]["args"]), "_ansible_check_mode": True}
+        )
+
+        assert result["changed"] is False
+        assert result["diff"][0]["before"] == result["diff"][0]["after"]
+
+    def test_remove_storage_check_mode_diff(self):
+        self.mock_api_storage.get.return_value = {**TEST_SCENARIOS[0]["expected_payload"], "digest": "mock"}
+
+        result = self._run_module(
+            {**self._diff_mode(state="absent", **TEST_SCENARIOS[0]["args"]), "_ansible_check_mode": True}
+        )
+
+        assert result["changed"] is True
+        assert result["diff"][0]["after"] is None
+        self.mock_api_storage.return_value.delete.assert_not_called()
+
     def test_update_storage_change_type(self):
         self.mock_api_storage.get.side_effect = [
             {**TEST_SCENARIOS[0]["expected_payload"], "type": "unknown", "digest": "mock"},
