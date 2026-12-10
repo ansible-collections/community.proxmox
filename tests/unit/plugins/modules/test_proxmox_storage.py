@@ -97,6 +97,26 @@ TEST_SCENARIOS = [
     },
     {
         "args": {
+            "name": "linstor-storage",
+            "type": "linstor",
+            "content": ["images", "rootdir"],
+            "linstor_options": {
+                "resourcegroup": "pve-rg",
+                "controller": "10.0.0.1,10.0.0.2",
+                "preferlocal": "yes",
+            },
+        },
+        "expected_payload": {
+            "storage": "linstor-storage",
+            "type": "drbd",
+            "content": "images,rootdir",
+            "resourcegroup": "pve-rg",
+            "controller": "10.0.0.1,10.0.0.2",
+            "preferlocal": "yes",
+        },
+    },
+    {
+        "args": {
             "name": "iscsi-storage",
             "type": "iscsi",
             "nodes": ["pve01", "pve02"],
@@ -592,6 +612,31 @@ class TestProxmoxStorageModule(ModuleTestCase):
         self.mock_api_storage.return_value.put.assert_called_once_with(
             delete="saferemove,saferemove-stepsize", digest="mock"
         )
+
+    def test_update_linstor_storage_delete(self):
+        self.mock_api_storage.get.return_value = {
+            "storage": "linstor-storage",
+            "type": "drbd",
+            "content": "images,rootdir",
+            "resourcegroup": "pve-rg",
+            "preferlocal": "yes",
+            "digest": "mock",
+        }
+
+        module_args = {
+            "name": "linstor-storage",
+            "type": "linstor",
+            "content": ["images", "rootdir"],
+            "linstor_options": {
+                "resourcegroup": "pve-rg",
+            },
+        }
+
+        result = self._run_module(build_module_args(update=True, **module_args))
+
+        assert result["changed"] is True
+        assert "updated successfully" in result["msg"]
+        self.mock_api_storage.return_value.put.assert_called_once_with(delete="preferlocal", digest="mock")
 
     def test_update_storage_check_mode(self):
         self.mock_api_storage.get.return_value = {
