@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - proxmox_pct_remote connection plugin - run the whole command in a shell inside the container. Before, shell syntax such as ``;``, ``&&`` or ``|`` in a command (for example a ``raw`` task without ``executable``) was parsed by the shell on the Proxmox node, so everything after the first command ran on the node instead of in the container (https://github.com/ansible-collections/community.proxmox/issues/583).

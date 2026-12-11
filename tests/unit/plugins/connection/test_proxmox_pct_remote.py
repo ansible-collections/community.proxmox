@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import stat
 from contextlib import ExitStack
 from io import StringIO
@@ -202,12 +203,30 @@ def test_build_pct_command(connection):
     connection.set_option("vmid", "100")
 
     cmd = connection._build_pct_command('/bin/sh -c "ls -la"')
-    assert cmd == '/usr/sbin/pct exec 100 -- /bin/sh -c "ls -la"'
+    assert cmd == """/usr/sbin/pct exec 100 -- /bin/sh -c '/bin/sh -c "ls -la"'"""
 
     connection.set_option("remote_user", "user")
     connection.set_option("proxmox_become_method", "sudo")
     cmd = connection._build_pct_command('/bin/sh -c "ls -la"')
-    assert cmd == 'sudo /usr/sbin/pct exec 100 -- /bin/sh -c "ls -la"'
+    assert cmd == """sudo /usr/sbin/pct exec 100 -- /bin/sh -c '/bin/sh -c "ls -la"'"""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "hostname; hostname",
+        "command -v python3 >/dev/null && exit 0\napt-get update && apt-get install -y python3",
+        'echo "it\'s" | cat > /tmp/out',
+        "/bin/sh -c 'echo BECOME-SUCCESS-abc; /usr/bin/python3 && sleep 0'",
+    ],
+)
+def test_build_pct_command_keeps_shell_syntax_in_container(connection, command):
+    """The node's shell must hand the whole command to pct, so none of it runs on the node"""
+    connection.set_option("vmid", "100")
+
+    node_argv = shlex.split(connection._build_pct_command(command))
+
+    assert node_argv == ["/usr/sbin/pct", "exec", "100", "--", "/bin/sh", "-c", command]
 
 
 @patch("paramiko.SSHClient")
