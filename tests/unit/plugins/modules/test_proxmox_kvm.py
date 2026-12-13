@@ -229,7 +229,7 @@ def test_convert_to_template_fails_when_the_task_does_not_finish():
     with patch.object(kvm, "wait_for_task", return_value=False), pytest.raises(SystemExit):
         kvm.convert_to_template({"vmid": 100, "node": "pve"}, timeout=30, force=False)
 
-    assert "converting VM to template" in kvm.module.fail_json.call_args.kwargs["msg"]
+    assert "converting VM to template" in kvm.module.fail_json.call_args[1]["msg"]
 
 
 def test_convert_to_template_without_task_id():
