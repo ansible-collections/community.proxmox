@@ -86,3 +86,64 @@ class TestLxcResourceWithoutName(unittest.TestCase):
             lxc_ansible.lxc_started(100, None, None, timeout=30)
 
         lxc_ansible.module.exit_json.assert_called_once_with(changed=False, vmid=100, msg="VM 100 is already running.")
+
+
+class TestRunValidatesNode(unittest.TestCase):
+    @patch.object(ProxmoxAnsible, "__init__", return_value=None)
+    @patch.object(ProxmoxAnsible, "version", return_value=LooseVersion("9.0"))
+    @patch.object(ProxmoxAnsible, "proxmox_api", create=True)
+    @patch.object(ProxmoxAnsible, "module", create=True)
+    def test_run_rejects_node_with_mismatched_case(self, mock_module, mock_api, mock_version, mock_init):
+        lxc_ansible = proxmox.ProxmoxLxcAnsible(MagicMock(spec=AnsibleModule))
+        lxc_ansible.params = {
+            "state": "present",
+            "node": "PVE4",
+            "vmid": 999,
+            "hostname": "test-lxc",
+            "ostemplate": "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst",
+            "clone": None,
+            "update": False,
+            "force": False,
+        }
+        lxc_ansible.module.params = lxc_ansible.params
+        lxc_ansible.module.fail_json.side_effect = SystemExit
+        lxc_ansible.proxmox_api.nodes.get.return_value = [{"node": "pve4", "status": "online"}]
+
+        with self.assertRaises(SystemExit):
+            lxc_ansible.run()
+
+        lxc_ansible.proxmox_api.nodes.assert_not_called()
+        lxc_ansible.module.fail_json.assert_called_once()
+        msg = lxc_ansible.module.fail_json.call_args.kwargs["msg"]
+        assert "PVE4" in msg
+        assert "pve4" in msg
+
+    @patch.object(ProxmoxAnsible, "__init__", return_value=None)
+    @patch.object(ProxmoxAnsible, "version", return_value=LooseVersion("9.0"))
+    @patch.object(ProxmoxAnsible, "proxmox_api", create=True)
+    @patch.object(ProxmoxAnsible, "module", create=True)
+    def test_get_node_strict_lists_available_nodes(self, mock_module, mock_api, mock_version, mock_init):
+        lxc_ansible = proxmox.ProxmoxLxcAnsible(MagicMock(spec=AnsibleModule))
+        lxc_ansible.module.fail_json.side_effect = SystemExit
+        lxc_ansible.proxmox_api.nodes.get.return_value = [
+            {"node": "pve4", "status": "online"},
+            {"node": "pve5", "status": "online"},
+        ]
+
+        with self.assertRaises(SystemExit):
+            lxc_ansible.get_node("PVE4", strict=True)
+
+        lxc_ansible.module.fail_json.assert_called_once()
+        msg = lxc_ansible.module.fail_json.call_args.kwargs["msg"]
+        assert msg == "Node PVE4 does not exist in PVE cluster. Available nodes: pve4, pve5"
+
+    @patch.object(ProxmoxAnsible, "__init__", return_value=None)
+    @patch.object(ProxmoxAnsible, "version", return_value=LooseVersion("9.0"))
+    @patch.object(ProxmoxAnsible, "proxmox_api", create=True)
+    @patch.object(ProxmoxAnsible, "module", create=True)
+    def test_get_node_strict_accepts_existing_node(self, mock_module, mock_api, mock_version, mock_init):
+        lxc_ansible = proxmox.ProxmoxLxcAnsible(MagicMock(spec=AnsibleModule))
+        lxc_ansible.proxmox_api.nodes.get.return_value = [{"node": "pve4", "status": "online"}]
+
+        assert lxc_ansible.get_node("pve4", strict=True) == {"node": "pve4", "status": "online"}
+        lxc_ansible.module.fail_json.assert_not_called()
