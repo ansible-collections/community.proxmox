@@ -1,3 +1,3 @@
 ---
 bugfixes:
-  - proxmox_user - do not delete the API tokens of an existing user when the ``tokens`` option is not set. Use ``tokens`` with an empty list to remove all tokens (https://github.com/ansible-collections/community.proxmox/issues/594).
+  - proxmox_user - do not delete the API tokens of an existing user when the ``tokens`` option is not set. Use ``tokens`` with an empty list to remove all tokens (https://github.com/ansible-collections/community.proxmox/issues/594, https://github.com/ansible-collections/community.proxmox/pull/595).
