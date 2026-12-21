@@ -202,7 +202,7 @@ options:
               - C(remove_vanished=acl) removes acls when the user/group is not returned from the sync.
               - C(remove_vanished=properties) removes the set properties on existing user/group that do not appear in the source (even custom ones).
               - C(remove_vanished=entry) removes the user/group when not returned from the sync.
-              - Instead of a list it also can be C(remove_vanishe=none).
+              - Instead of a list it also can be C(remove_vanished=none).
               - Example C(remove_vanished="acl;properties;entry").
             type: str
     type:

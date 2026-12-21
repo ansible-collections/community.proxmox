@@ -147,11 +147,11 @@ EXAMPLES = r"""
 
 - name: Backup VMID 100 by stopping it and set an individual retention
   community.proxmox.proxmox_backup:
-    backup-mode: stop
+    backup_mode: stop
     mode: include
     retention: keep-daily=5, keep-last=14, keep-monthly=4, keep-weekly=4, keep-yearly=0
     storage: mypbs
-    vmid: [100]
+    vmids: [100]
 
 - name: Backup all vms on node node2 to storage mypbs and wait for the task to finish
   community.proxmox.proxmox_backup:
