@@ -114,7 +114,7 @@ class TestRunValidatesNode(unittest.TestCase):
 
         lxc_ansible.proxmox_api.nodes.assert_not_called()
         lxc_ansible.module.fail_json.assert_called_once()
-        msg = lxc_ansible.module.fail_json.call_args.kwargs["msg"]
+        msg = lxc_ansible.module.fail_json.call_args[1]["msg"]
         assert "PVE4" in msg
         assert "pve4" in msg
 
@@ -134,7 +134,7 @@ class TestRunValidatesNode(unittest.TestCase):
             lxc_ansible.get_node("PVE4", strict=True)
 
         lxc_ansible.module.fail_json.assert_called_once()
-        msg = lxc_ansible.module.fail_json.call_args.kwargs["msg"]
+        msg = lxc_ansible.module.fail_json.call_args[1]["msg"]
         assert msg == "Node PVE4 does not exist in PVE cluster. Available nodes: pve4, pve5"
 
     @patch.object(ProxmoxAnsible, "__init__", return_value=None)
