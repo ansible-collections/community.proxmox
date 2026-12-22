@@ -804,6 +804,10 @@ class ProxmoxLxcAnsible(ProxmoxAnsible):
         if not vmid and not hostname:
             self.module.fail_json(msg="Either VMID or hostname must be provided.")
 
+        node = self.params.get("node")
+        if node:
+            self.get_node(node, strict=True)
+
         if state == "present":
             self.lxc_present(
                 vmid,

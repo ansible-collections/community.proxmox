@@ -294,11 +294,13 @@ class ProxmoxAnsible:
             dict | None: The node information provided by the api path GET /nodes.
         """
         try:
-            nodes = [n for n in self.proxmox_api.nodes.get() if n["node"] == node]
+            all_nodes = self.proxmox_api.nodes.get()
+            nodes = [n for n in all_nodes if n["node"] == node]
         except Exception as e:
             self.module.fail_json(msg=f"Unable to retrieve Proxmox VE node: {e}")
         if not nodes and strict:
-            self.module.fail_json(msg=f"Node {node} does not exist")
+            available_nodes = ", ".join(n["node"] for n in all_nodes) or "none"
+            self.module.fail_json(msg=f"Node {node} does not exist in PVE cluster. Available nodes: {available_nodes}")
         return nodes[0] if nodes else None
 
     def get_nextvmid(self):
