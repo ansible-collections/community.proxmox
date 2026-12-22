@@ -151,7 +151,7 @@ def fail_json(*args, **kwargs):
     raise SystemExit(kwargs)
 
 
-def build_arg(state, name, check=False):
+def build_arg(state, name, check=False, **extra):
     args = {
         "api_user": "root@pam",
         "api_password": "secret",
@@ -162,6 +162,7 @@ def build_arg(state, name, check=False):
     }
     if check:
         args["_ansible_check_mode"] = True
+    args.update(extra)
     return args
 
 
@@ -184,6 +185,7 @@ class TestProxmoxCephPool(ModuleTestCase):
         ).start()
 
         mock_obj = self.connect_mock.return_value
+        self.mock_obj = mock_obj
         mock_obj.nodes.get.return_value = RAW_NODES_GET
         mock_obj.nodes.return_value.ceph.pool.get.return_value = RAW_POOL
         mock_obj.nodes.return_value.ceph.pool.return_value.status.get.return_value = RAW_POOL_TEST
@@ -194,6 +196,9 @@ class TestProxmoxCephPool(ModuleTestCase):
         self.exit_json_patcher.stop()
         self.fail_json_patcher.stop()
         super().tearDown()
+
+    def storage_missing(self):
+        self.mock_obj.storage.get.side_effect = Exception("storage 'test' does not exist")
 
     def test_add_pool_check_mode(self):
         with set_module_args(build_arg("present", "test2", True)), pytest.raises(SystemExit) as exc_info:
@@ -234,6 +239,69 @@ class TestProxmoxCephPool(ModuleTestCase):
         assert result["changed"] is True
         assert result["msg"] == "Ceph pool test updated."
 
+    def test_add_pool_with_missing_storage(self):
+        self.storage_missing()
+        args = build_arg("present", "test", add_storages=True)
+        with set_module_args(args), pytest.raises(SystemExit) as exc_info:
+            proxmox_ceph_pool.main()
+        result = exc_info.value.args[0]
+        assert result["changed"] is True
+        assert result["msg"] == "Storage for Ceph pool test added."
+        self.mock_obj.storage.post.assert_called_once_with(
+            storage="test", type="rbd", pool="test", krbd=0, content="images,rootdir"
+        )
+
+    def test_add_pool_with_existing_storage(self):
+        self.mock_obj.storage.get.return_value = {"storage": "test"}
+        args = build_arg("present", "test", add_storages=True)
+        with set_module_args(args), pytest.raises(SystemExit) as exc_info:
+            proxmox_ceph_pool.main()
+        result = exc_info.value.args[0]
+        assert result["changed"] is False
+        assert result["msg"] == "Ceph pool test already exists."
+        self.mock_obj.storage.post.assert_not_called()
+
+    def test_add_pool_check_mode_does_not_add_storage(self):
+        self.storage_missing()
+        args = build_arg("present", "test", True, add_storages=True)
+        with set_module_args(args), pytest.raises(SystemExit) as exc_info:
+            proxmox_ceph_pool.main()
+        result = exc_info.value.args[0]
+        assert result["changed"] is True
+        assert result["msg"] == "Storage for Ceph pool test added."
+        self.mock_obj.storage.post.assert_not_called()
+
+    def test_add_pool_storage_polls_after_error(self):
+        self.mock_obj.storage.get.side_effect = [None, {"type": "rbd", "pool": "test"}]
+        self.mock_obj.storage.post.side_effect = Exception("create storage failed: unable to activate storage 'test'")
+        args = build_arg("present", "test", add_storages=True, api_timeout=10)
+        with set_module_args(args), pytest.raises(SystemExit) as exc_info:
+            proxmox_ceph_pool.main()
+        result = exc_info.value.args[0]
+        assert result["changed"] is True
+        assert self.mock_obj.storage.post.call_count == 1
+
+    def test_add_pool_storage_poll_timeout(self):
+        self.mock_obj.storage.get.return_value = None
+        self.mock_obj.storage.post.side_effect = Exception("create storage failed: unable to activate storage 'test'")
+        args = build_arg("present", "test", add_storages=True, api_timeout=1)
+        with set_module_args(args), pytest.raises(SystemExit) as exc_info:
+            proxmox_ceph_pool.main()
+        result = exc_info.value.args[0]
+        assert result["failed"] is True
+        assert result["msg"].startswith("Failed to add storage 'test': ")
+        assert self.mock_obj.storage.post.call_count == 1
+
+    def test_add_pool_storage_failure(self):
+        self.storage_missing()
+        self.mock_obj.storage.post.side_effect = Exception("storage already defined")
+        args = build_arg("present", "test", add_storages=True, api_timeout=1)
+        with set_module_args(args), pytest.raises(SystemExit) as exc_info:
+            proxmox_ceph_pool.main()
+        result = exc_info.value.args[0]
+        assert result["failed"] is True
+        assert result["msg"] == "Failed to add storage 'test': storage already defined"
+
     def test_del_pool_check_mode(self):
         args = build_arg("absent", "test", True)
         with set_module_args(args), pytest.raises(SystemExit) as exc_info:
@@ -241,6 +309,7 @@ class TestProxmoxCephPool(ModuleTestCase):
         result = exc_info.value.args[0]
         assert result["changed"] is True
         assert result["msg"] == "Ceph pool test would be deleted."
+        self.mock_obj.storage.return_value.delete.assert_not_called()
 
     def test_del_pool(self):
         args = build_arg("absent", "test")
@@ -249,6 +318,25 @@ class TestProxmoxCephPool(ModuleTestCase):
         result = exc_info.value.args[0]
         assert result["changed"] is True
         assert result["msg"] == "Ceph pool test deleted."
+        self.mock_obj.storage.return_value.delete.assert_not_called()
+
+    def test_del_pool_removes_its_storage(self):
+        self.mock_obj.storage.get.return_value = {"type": "rbd", "pool": "test"}
+        args = build_arg("absent", "test")
+        with set_module_args(args), pytest.raises(SystemExit) as exc_info:
+            proxmox_ceph_pool.main()
+        result = exc_info.value.args[0]
+        assert result["changed"] is True
+        self.mock_obj.storage.return_value.delete.assert_called_once_with()
+
+    def test_del_pool_keeps_foreign_storage(self):
+        self.mock_obj.storage.get.return_value = {"type": "rbd", "pool": "other"}
+        args = build_arg("absent", "test")
+        with set_module_args(args), pytest.raises(SystemExit) as exc_info:
+            proxmox_ceph_pool.main()
+        result = exc_info.value.args[0]
+        assert result["changed"] is True
+        self.mock_obj.storage.return_value.delete.assert_not_called()
 
     def test_del_pool_not_present(self):
         args = build_arg("absent", "test2")
@@ -257,3 +345,24 @@ class TestProxmoxCephPool(ModuleTestCase):
         result = exc_info.value.args[0]
         assert result["changed"] is False
         assert result["msg"] == "Ceph pool test2 not present."
+        self.mock_obj.storage.return_value.delete.assert_not_called()
+
+    def test_del_pool_not_present_removes_leftover_storage(self):
+        self.mock_obj.storage.get.return_value = {"type": "rbd", "pool": "test2"}
+        args = build_arg("absent", "test2")
+        with set_module_args(args), pytest.raises(SystemExit) as exc_info:
+            proxmox_ceph_pool.main()
+        result = exc_info.value.args[0]
+        assert result["changed"] is True
+        assert result["msg"] == "Storage for Ceph pool test2 removed."
+        self.mock_obj.storage.return_value.delete.assert_called_once_with()
+
+    def test_del_pool_not_present_removes_leftover_storage_check_mode(self):
+        self.mock_obj.storage.get.return_value = {"type": "rbd", "pool": "test2"}
+        args = build_arg("absent", "test2", True)
+        with set_module_args(args), pytest.raises(SystemExit) as exc_info:
+            proxmox_ceph_pool.main()
+        result = exc_info.value.args[0]
+        assert result["changed"] is True
+        assert result["msg"] == "Storage for Ceph pool test2 would be removed."
+        self.mock_obj.storage.return_value.delete.assert_not_called()
