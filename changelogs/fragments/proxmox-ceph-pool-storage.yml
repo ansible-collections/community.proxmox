@@ -1,0 +1,6 @@
+---
+minor_changes:
+  - proxmox_ceph_pool - create the RBD storage entry in the module, so ``add_storages=true`` also adds a missing entry to an existing pool. Check mode reports the entry without creating it, and activation failures are polled for up to ``api_timeout``.
+  - proxmox_ceph_pool - with ``state=absent``, remove the storage entry named ``name`` when it references the pool, including leftovers of an earlier deletion.
+breaking_changes:
+  - proxmox_ceph_pool - remove the ``application`` option. Pools are created with the Proxmox VE default application (``rbd``); CephFS is managed by the new ``proxmox_ceph_fs`` module.
