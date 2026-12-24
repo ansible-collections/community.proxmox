@@ -44,6 +44,7 @@ extends_documentation_fragment:
 EXAMPLES = r"""
 - name: List existing storages
   community.proxmox.proxmox_storage_contents_info:
+    node: pve01
     storage: lvm2
     content: backup
     vmid: 130

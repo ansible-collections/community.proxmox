@@ -121,12 +121,12 @@ extends_documentation_fragment:
 
 EXAMPLES = r"""
 - name: Start a Proxmox VE Node
-  community.proxmox.node:
+  community.proxmox.proxmox_node:
     node_name: de-cgn01-virt01
     power_state: online
 
 - name: Update SSL certificates on a Proxmox VE Node (from files)
-  community.proxmox.node:
+  community.proxmox.proxmox_node:
     node_name: de-cgn01-virt01
     certificates:
         private_key_file_path: /opt/ansible/key.pem
@@ -135,7 +135,7 @@ EXAMPLES = r"""
         force: false
 
 - name: Update SSL certificates on a Proxmox VE Node (raw PEM)
-  community.proxmox.node:
+  community.proxmox.proxmox_node:
     node_name: de-cgn01-virt01
     certificates:
         certificate: "{{ pve_node_certificate_content }}"
@@ -143,7 +143,7 @@ EXAMPLES = r"""
         state: present
 
 - name: Place a subscription license on a Proxmox VE Node
-  community.proxmox.node:
+  community.proxmox.proxmox_node:
     node_name: de-cgn01-virt01
     subscription:
         state: present
@@ -295,7 +295,7 @@ class ProxmoxNodeAnsible(ProxmoxAnsible):
                 result = f"Node '{node}' is already online."
             else:
                 if not self.module.check_mode:
-                    self.proxmox_api.nodes(node).wakeonlan.post(node_name=node)
+                    self.proxmox_api.nodes(node).wakeonlan.post()
                 changed = True
                 result = f"Node '{node}' has been powered on."
 
