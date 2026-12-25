@@ -79,7 +79,10 @@ options:
       - Parameter is ignored when user already exists or O(state=absent).
     type: str
   tokens:
-    description: List of API tokens associated to the user.
+    description:
+      - List of API tokens associated to the user.
+      - If not set, the existing tokens of the user are left untouched.
+      - If set, tokens that are not in the list are deleted, so an empty list removes all tokens of the user.
     type: list
     elements: dict
     suboptions:
@@ -337,8 +340,6 @@ class ProxmoxUserAnsible(ProxmoxAnsible):
         enable = int(enable)
         groups = ",".join(groups) if groups else None
         existing_user = self.is_user_existing(userid)
-        if tokens is None:
-            tokens = []
         if existing_user:
             if password and self.module.params["api_token_id"]:
                 self.module.warn(
@@ -348,7 +349,7 @@ class ProxmoxUserAnsible(ProxmoxAnsible):
 
             needs_update = self._user_needs_update(
                 existing_user, comment, email, enable, expire, firstname, lastname, groups, keys
-            ) or self._tokens_need_update(existing_user.get("tokens"), tokens)
+            ) or (tokens is not None and self._tokens_need_update(existing_user.get("tokens"), tokens))
             if not needs_update and not password:
                 self.module.exit_json(changed=False, userid=userid, msg=f"User {userid} already up to date")
             if self.module.check_mode:
@@ -381,7 +382,8 @@ class ProxmoxUserAnsible(ProxmoxAnsible):
                     self.proxmox_api.access.users(userid).put(**update_params)
                     result["changed"] = True
 
-                    result["secrets"] = self.create_update_delete_tokens(userid, tokens)
+                    # tokens=None means "do not manage tokens", only an explicit list is synchronized
+                    result["secrets"] = {} if tokens is None else self.create_update_delete_tokens(userid, tokens)
                 except Exception as e:
                     self.module.fail_json(msg=f"Failed to update user with ID {userid}: {e}", **result)
 
