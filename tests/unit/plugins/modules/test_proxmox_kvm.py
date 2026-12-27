@@ -21,6 +21,12 @@ import ansible_collections.community.proxmox.plugins.module_utils.proxmox as pro
 from ansible_collections.community.proxmox.plugins.modules import proxmox_kvm
 
 
+def test_build_agent_param(args, expected):
+    from ansible_collections.community.proxmox.plugins.modules.proxmox_kvm import build_agent_param
+
+    assert build_agent_param(*args) == expected
+
+
 class TestProxmoxKvmModule(ModuleTestCase):
     def setUp(self):
         super().setUp()
@@ -210,7 +216,3 @@ def test_wait_for_task_returns_true_when_the_task_succeeds(mock_sleep):
         (("0", "isa", True, True), "0"),
     ],
 )
-def test_build_agent_param(args, expected):
-    from ansible_collections.community.proxmox.plugins.modules.proxmox_kvm import build_agent_param
-
-    assert build_agent_param(*args) == expected
