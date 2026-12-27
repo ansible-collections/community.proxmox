@@ -6,7 +6,7 @@
 
 import sys
 from unittest.mock import MagicMock as MagicMike
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 from ansible_collections.community.internal_test_tools.tests.unit.plugins.modules.utils import (
@@ -121,6 +121,73 @@ class TestProxmoxUserModule(ModuleTestCase):
                 result = exc_info.value.args[0]
                 assert result["changed"] is False
                 assert "already up to date" in result["msg"]
+
+    EXISTING_USER_WITH_TOKENS = {
+        "userid": "testuser@pam",
+        "comment": "Test User",
+        "email": "",
+        "enable": 1,
+        "expire": 0,
+        "firstname": "",
+        "lastname": "",
+        "groups": [],
+        "keys": "",
+        "tokens": {
+            "token1": {"comment": "Token 1", "expire": 0, "privsep": 0},
+            "token2": {"comment": "Token 2", "expire": 0, "privsep": 1},
+        },
+    }
+
+    def _run_main_with_api(self, existing_user, **kwargs):
+        """Run main() against a mocked API and return the result and the API mock."""
+        module_args = self._create_module_args(userid="testuser@pam", state="present", **kwargs)
+        api = MagicMike()
+
+        with set_module_args(module_args), patch.object(
+            proxmox_user.ProxmoxUserAnsible, "is_user_existing", return_value=existing_user
+        ), patch.object(proxmox_utils.ProxmoxAnsible, "_connect", return_value=api), pytest.raises(
+            AnsibleExitJson
+        ) as exc_info:
+            proxmox_user.main()
+
+        return exc_info.value.args[0], api
+
+    def test_tokens_not_set_keeps_existing_tokens(self):
+        """Without the tokens option, the tokens of an existing user are left alone."""
+        result, api = self._run_main_with_api(self.EXISTING_USER_WITH_TOKENS, comment="Test User")
+
+        assert result["changed"] is False
+        assert "already up to date" in result["msg"]
+        api.access.users.return_value.token.assert_not_called()
+        api.access.users.return_value.put.assert_not_called()
+
+    def test_tokens_not_set_keeps_existing_tokens_on_user_update(self):
+        """Updating other user options without tokens must not delete any token."""
+        result, api = self._run_main_with_api(self.EXISTING_USER_WITH_TOKENS, comment="New comment")
+
+        assert result["changed"] is True
+        assert result["secrets"] == {}
+        api.access.users.return_value.put.assert_called_once()
+        api.access.users.return_value.token.assert_not_called()
+
+    def test_tokens_not_set_check_mode_reports_no_change(self):
+        """In check mode, an unset tokens option does not report a change because of existing tokens."""
+        result, api = self._run_main_with_api(
+            self.EXISTING_USER_WITH_TOKENS, comment="Test User", _ansible_check_mode=True
+        )
+
+        assert result["changed"] is False
+        assert "already up to date" in result["msg"]
+        api.access.users.return_value.token.assert_not_called()
+
+    def test_tokens_empty_list_removes_all_tokens(self):
+        """An explicit empty tokens list still removes every token of the user."""
+        result, api = self._run_main_with_api(self.EXISTING_USER_WITH_TOKENS, comment="Test User", tokens=[])
+
+        assert result["changed"] is True
+        token = api.access.users.return_value.token
+        token.assert_has_calls([call("token1"), call("token2")], any_order=True)
+        token.return_value.delete.assert_called()
 
 
 # Tests for internal methods and business logic
