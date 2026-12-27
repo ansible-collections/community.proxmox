@@ -6,7 +6,7 @@
 
 import sys
 from unittest.mock import MagicMock as MagicMike
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 from ansible_collections.community.internal_test_tools.tests.unit.plugins.modules.utils import (
@@ -185,9 +185,9 @@ class TestProxmoxUserModule(ModuleTestCase):
         result, api = self._run_main_with_api(self.EXISTING_USER_WITH_TOKENS, comment="Test User", tokens=[])
 
         assert result["changed"] is True
-        token_calls = api.access.users.return_value.token.call_args_list
-        assert sorted(call.args[0] for call in token_calls) == ["token1", "token2"]
-        api.access.users.return_value.token.return_value.delete.assert_called()
+        token = api.access.users.return_value.token
+        token.assert_has_calls([call("token1"), call("token2")], any_order=True)
+        token.return_value.delete.assert_called()
 
 
 # Tests for internal methods and business logic
