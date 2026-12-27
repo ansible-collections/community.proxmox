@@ -7,7 +7,7 @@
 
 DOCUMENTATION = r"""
 module: proxmox_ceph_init
-version_added: 3.1.0
+version_added: 2.2.0
 short_description: Initialize a Ceph cluster on a Proxmox VE node
 description:
   - Creates the initial Ceph default configuration on the specified node through the Proxmox VE API.
