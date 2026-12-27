@@ -112,7 +112,7 @@ from ansible_collections.community.proxmox.plugins.module_utils.proxmox import (
 )
 
 NOT_INITIALIZED_ERROR = "not initialized"
-INT_RANGE = (1, 7)
+CEPH_REPLICA_SIZE_RANGE = (1, 7)
 
 # module option -> ceph.conf [global] key
 MUTABLE_PARAMS = {
@@ -289,8 +289,8 @@ def main():
     # Fail fast on out-of-range values before talking to the API.
     for name in IMMUTABLE_PARAMS:
         value = module.params[name]
-        if value is not None and not INT_RANGE[0] <= value <= INT_RANGE[1]:
-            module.fail_json(msg=f"Parameter {name} must be in the range {INT_RANGE[0]}-{INT_RANGE[1]}, got {value}")
+        if value is not None and not CEPH_REPLICA_SIZE_RANGE[0] <= value <= CEPH_REPLICA_SIZE_RANGE[1]:
+            module.fail_json(msg=f"Parameter {name} must be in the range {CEPH_REPLICA_SIZE_RANGE[0]}-{CEPH_REPLICA_SIZE_RANGE[1]}, got {value}")
 
     proxmox = ProxmoxCephInitAnsible(module)
     node = module.params["node"]
