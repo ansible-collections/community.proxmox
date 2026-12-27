@@ -21,10 +21,18 @@ import ansible_collections.community.proxmox.plugins.module_utils.proxmox as pro
 from ansible_collections.community.proxmox.plugins.modules import proxmox_kvm
 
 
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [
+        (("1", None, None, None), "1"),
+        ((None, None, None, None), None),
+        (("1", "isa", None, None), "enabled=1,type=isa,freeze-fs-on-backup=1,fstrim_cloned_disks=0"),
+        (("yes", None, False, True), "enabled=1,type=virtio,freeze-fs-on-backup=0,fstrim_cloned_disks=1"),
+        (("0", "isa", True, True), "0"),
+    ],
+)
 def test_build_agent_param(args, expected):
-    from ansible_collections.community.proxmox.plugins.modules.proxmox_kvm import build_agent_param
-
-    assert build_agent_param(*args) == expected
+    assert proxmox_kvm.build_agent_param(*args) == expected
 
 
 class TestProxmoxKvmModule(ModuleTestCase):
@@ -204,16 +212,6 @@ def test_wait_for_task_returns_true_when_the_task_succeeds(mock_sleep):
     kvm.module.fail_json.assert_not_called()
 
 
-@pytest.mark.parametrize(
-    ("args", "expected"),
-    [
-        (("1", None, None, None), "1"),
-        ((None, None, None, None), None),
-        (("1", "isa", None, None), "enabled=1,type=isa,freeze-fs-on-backup=1,fstrim_cloned_disks=0"),
-        (("yes", None, False, True), "enabled=1,type=virtio,freeze-fs-on-backup=0,fstrim_cloned_disks=1"),
-        (("0", "isa", True, True), "0"),
-    ],
-)
 @pytest.mark.parametrize("description", ["Built by Ansible", None])
 def test_clone_passes_description_to_the_api(description):
     kvm = proxmox_kvm.ProxmoxKvmAnsible.__new__(proxmox_kvm.ProxmoxKvmAnsible)
