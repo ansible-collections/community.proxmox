@@ -1,0 +1,2 @@
+bugfixes:
+  - proxmox_ceph_pool, proxmox_disk - query Proxmox task status once when the timeout is zero instead of raising a TypeError (https://github.com/ansible-collections/community.proxmox/pull/590).

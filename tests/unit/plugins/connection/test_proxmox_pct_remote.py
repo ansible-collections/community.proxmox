@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import stat
 from contextlib import ExitStack
 from io import StringIO
@@ -202,12 +203,30 @@ def test_build_pct_command(connection):
     connection.set_option("vmid", "100")
 
     cmd = connection._build_pct_command('/bin/sh -c "ls -la"')
-    assert cmd == '/usr/sbin/pct exec 100 -- /bin/sh -c "ls -la"'
+    assert cmd == """/usr/sbin/pct exec 100 -- /bin/sh -c '/bin/sh -c "ls -la"'"""
 
     connection.set_option("remote_user", "user")
     connection.set_option("proxmox_become_method", "sudo")
     cmd = connection._build_pct_command('/bin/sh -c "ls -la"')
-    assert cmd == 'sudo /usr/sbin/pct exec 100 -- /bin/sh -c "ls -la"'
+    assert cmd == """sudo /usr/sbin/pct exec 100 -- /bin/sh -c '/bin/sh -c "ls -la"'"""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "hostname; hostname",
+        "command -v python3 >/dev/null && exit 0\napt-get update && apt-get install -y python3",
+        'echo "it\'s" | cat > /tmp/out',
+        "/bin/sh -c 'echo BECOME-SUCCESS-abc; /usr/bin/python3 && sleep 0'",
+    ],
+)
+def test_build_pct_command_keeps_shell_syntax_in_container(connection, command):
+    """The node's shell must hand the whole command to pct, so none of it runs on the node"""
+    connection.set_option("vmid", "100")
+
+    node_argv = shlex.split(connection._build_pct_command(command))
+
+    assert node_argv == ["/usr/sbin/pct", "exec", "100", "--", "/bin/sh", "-c", command]
 
 
 @patch("paramiko.SSHClient")
@@ -232,6 +251,35 @@ def test_exec_command_success(mock_ssh, connection):
     mock_transport.open_session.assert_called_once()
     mock_channel.get_pty.assert_called_once()
     mock_transport.set_keepalive.assert_called_once_with(5)
+
+
+def test_has_pipelining(connection):
+    """Test that the connection supports pipelining"""
+    assert connection.has_pipelining
+
+
+@patch("paramiko.SSHClient")
+def test_exec_command_with_in_data_skips_pty(mock_ssh, connection):
+    """Test that a command fed on stdin, such as a pipelined module, runs without a PTY"""
+    mock_client = MagicMock()
+    mock_ssh.return_value = mock_client
+    mock_channel = MagicMock()
+    mock_transport = MagicMock()
+
+    mock_client.get_transport.return_value = mock_transport
+    mock_transport.open_session.return_value = mock_channel
+    mock_channel.recv_exit_status.return_value = 0
+    mock_channel.makefile.return_value = [to_bytes("stdout")]
+    mock_channel.makefile_stderr.return_value = [to_bytes("")]
+
+    connection._connected = True
+    connection.ssh = mock_client
+
+    connection.exec_command("/bin/sh -c /usr/bin/python3", in_data=b"module data")
+
+    mock_channel.get_pty.assert_not_called()
+    mock_channel.send.assert_called_once_with(b"module data")
+    mock_channel.shutdown_write.assert_called_once()
 
 
 @patch("paramiko.SSHClient")

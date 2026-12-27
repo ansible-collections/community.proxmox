@@ -1,0 +1,2 @@
+bugfixes:
+  - "proxmox_kvm - pass ``description`` to the Proxmox VE API when cloning a VM, instead of silently dropping it (https://github.com/ansible-collections/community.proxmox/issues/572)."

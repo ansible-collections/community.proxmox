@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - proxmox - validate a supplied ``node`` against the cluster nodes before making per-node API calls. An invalid or wrongly cased node name now fails with a message listing the available nodes instead of a misleading TLS certificate verification error (https://github.com/ansible-collections/community.proxmox/issues/489, https://github.com/ansible-collections/community.proxmox/pull/592).

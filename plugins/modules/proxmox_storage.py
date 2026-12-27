@@ -1021,7 +1021,9 @@ class ProxmoxNodeAnsible(ProxmoxAnsible):
 
         if self.module._diff:
             if self.module.check_mode:
-                new_storage = {"storage": storage_name, "type": storage_type, **desired_storage}
+                new_storage = self._predicted_storage(
+                    storage_name, storage_type, state, current_storage, desired_storage
+                )
             else:
                 new_storage = self._get_storage(storage_name)
             if new_storage is not None and "digest" in new_storage:
@@ -1042,6 +1044,29 @@ class ProxmoxNodeAnsible(ProxmoxAnsible):
             )
 
         self.module.exit_json(changed=changed, msg=msg)
+
+    def _predicted_storage(self, storage_name, storage_type, state, current_storage, desired_storage):
+        """Return the storage as it would be after this task, for the check mode diff.
+
+        The "before" side of the diff is the full storage the API returns, which
+        includes properties the task does not set (for example, Proxmox sets
+        ``shared`` on every NFS storage). So "after" is built the same way: the
+        current storage with the pending update applied.
+        """
+        if state == "absent":
+            return None
+        if current_storage is None:
+            return {"storage": storage_name, "type": storage_type, **desired_storage}
+
+        new_storage = dict(current_storage)
+        if self.params.get("update") is False:
+            return new_storage
+
+        update = self._update_storage_params(current_storage, desired_storage)
+        for param in update.pop("delete", "").split(","):
+            new_storage.pop(param, None)
+        new_storage.update(update)
+        return new_storage
 
     def add_storage(self, name, storage_type, storage_params):
         if self.module.check_mode:

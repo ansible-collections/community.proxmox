@@ -32,19 +32,17 @@ class TestProxmoxKvmModule(ModuleTestCase):
         super().setUp()
         proxmox_utils.HAS_PROXMOXER = True
         self.module = proxmox_kvm
-        self.connect_mock = patch(
-            "ansible_collections.community.proxmox.plugins.module_utils.proxmox.ProxmoxAnsible._connect"
-        ).start()
-        self.get_node_mock = patch.object(proxmox_utils.ProxmoxAnsible, "get_node").start()
-        self.get_vm_mock = patch.object(proxmox_utils.ProxmoxAnsible, "get_vm").start()
-        self.create_vm_mock = patch.object(proxmox_kvm.ProxmoxKvmAnsible, "create_vm").start()
+        self.connect_mock = self._start_patch(
+            patch("ansible_collections.community.proxmox.plugins.module_utils.proxmox.ProxmoxAnsible._connect")
+        )
+        self.get_node_mock = self._start_patch(patch.object(proxmox_utils.ProxmoxAnsible, "get_node"))
+        self.get_vm_mock = self._start_patch(patch.object(proxmox_utils.ProxmoxAnsible, "get_vm"))
+        self.create_vm_mock = self._start_patch(patch.object(proxmox_kvm.ProxmoxKvmAnsible, "create_vm"))
 
-    def tearDown(self):
-        self.create_vm_mock.stop()
-        self.get_vm_mock.stop()
-        self.get_node_mock.stop()
-        self.connect_mock.stop()
-        super().tearDown()
+    def _start_patch(self, patcher):
+        # start() returns the mock, which has no stop(), so the patcher is what has to be stopped
+        self.addCleanup(patcher.stop)
+        return patcher.start()
 
     def test_module_fail_when_required_args_missing(self):
         with self.assertRaises(AnsibleFailJson), set_module_args({}):
@@ -216,3 +214,89 @@ def test_wait_for_task_returns_true_when_the_task_succeeds(mock_sleep):
         (("0", "isa", True, True), "0"),
     ],
 )
+@pytest.mark.parametrize("description", ["Built by Ansible", None])
+def test_clone_passes_description_to_the_api(description):
+    kvm = proxmox_kvm.ProxmoxKvmAnsible.__new__(proxmox_kvm.ProxmoxKvmAnsible)
+    kvm.module = MagicMock()
+    kvm.module.params = {
+        "api_user": "user@pve",
+        "api_password": "password",
+        "api_host": "host",
+        "args": None,
+        "skiplock": None,
+        "clone": "template.local",
+        "description": description,
+        "format": None,
+        "full": True,
+        "pool": None,
+        "snapname": None,
+        "storage": None,
+        "target": None,
+    }
+    kvm.proxmox_api = MagicMock()
+    kvm.version = MagicMock(return_value=proxmox_kvm.LooseVersion("9.0"))
+    kvm.wait_for_task = MagicMock(return_value=True)
+
+    assert kvm.create_vm(100, 200, "pve", "clone.local", None, None, None, None, False, False) is True
+
+    clone = kvm.proxmox_api.nodes.return_value.qemu.return_value.clone
+    expected = {"newid": 200, "name": "clone.local", "full": 1}
+    if description is not None:
+        expected["description"] = description
+    clone.post.assert_called_once_with(**expected)
+
+
+def _kvm_for_template(vm_status):
+    kvm = proxmox_kvm.ProxmoxKvmAnsible.__new__(proxmox_kvm.ProxmoxKvmAnsible)
+    kvm.module = MagicMock()
+    kvm.module.params = {"timeout": 30, "state": "template"}
+    kvm.proxmox_api = MagicMock()
+    qemu = kvm.proxmox_api.nodes.return_value.qemu.return_value
+    qemu.status.current.get.return_value = {"status": vm_status}
+    return kvm, qemu
+
+
+def test_convert_to_template_waits_for_the_task():
+    kvm, qemu = _kvm_for_template("stopped")
+    qemu.template.post.return_value = "UPID:pve:template"
+
+    with patch.object(kvm, "wait_for_task", return_value=True) as wait_for_task:
+        assert kvm.convert_to_template({"vmid": 100, "node": "pve"}, timeout=30, force=False) is True
+
+    wait_for_task.assert_called_once_with("pve", "UPID:pve:template")
+    kvm.module.fail_json.assert_not_called()
+
+
+def test_convert_to_template_fails_when_the_task_does_not_finish():
+    kvm, qemu = _kvm_for_template("stopped")
+    qemu.template.post.return_value = "UPID:pve:template"
+    kvm.module.fail_json.side_effect = SystemExit
+
+    with patch.object(kvm, "wait_for_task", return_value=False), pytest.raises(SystemExit):
+        kvm.convert_to_template({"vmid": 100, "node": "pve"}, timeout=30, force=False)
+
+    assert "converting VM to template" in kvm.module.fail_json.call_args[1]["msg"]
+
+
+def test_convert_to_template_without_task_id():
+    kvm, qemu = _kvm_for_template("stopped")
+    qemu.template.post.return_value = None
+
+    with patch.object(kvm, "wait_for_task") as wait_for_task:
+        assert kvm.convert_to_template({"vmid": 100, "node": "pve"}, timeout=30, force=False) is True
+
+    wait_for_task.assert_not_called()
+
+
+def test_convert_to_template_stops_a_running_vm_when_forced():
+    kvm, qemu = _kvm_for_template("running")
+    qemu.template.post.return_value = "UPID:pve:template"
+    vm = {"vmid": 100, "node": "pve"}
+
+    with patch.object(kvm, "stop_vm", return_value=True) as stop_vm, patch.object(
+        kvm, "wait_for_task", return_value=True
+    ):
+        assert kvm.convert_to_template(vm, timeout=30, force=True) is True
+
+    stop_vm.assert_called_once_with(vm, force=True, timeout=30)
+    kvm.module.fail_json.assert_not_called()

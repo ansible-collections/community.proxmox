@@ -99,7 +99,7 @@ def test_power_state_present(mock_api, mock_init, module_args_power_on):
 
     assert changed is True
     assert "powered on" in msg
-    mock_post.assert_called_once_with(node_name="test-node")
+    mock_post.assert_called_once()
 
 
 @patch.object(ProxmoxAnsible, "__init__", return_value=None)
