@@ -4,6 +4,63 @@ Community Proxmox Collection Release Notes
 
 .. contents:: Topics
 
+v2.2.0
+======
+
+Release Summary
+---------------
+
+This is the minor release of the ``community.proxmox`` collection.
+This changelog contains all changes to the modules and plugins in this collection
+that have been made after the previous release.
+
+Minor Changes
+-------------
+
+- proxmox_ceph_init - add a module to initialize a Ceph cluster through the PVE API.
+- proxmox_cluster - add the ``timeout`` option. It sets the time in seconds that the module waits for the cluster create or join task (https://github.com/ansible-collections/community.proxmox/issues/196, https://github.com/ansible-collections/community.proxmox/pull/544).
+- proxmox_domain - add ``ldap_group_dn`` parameter (alias ``ad_group_dn``) to set the LDAP base domain name for group sync (https://github.com/ansible-collections/community.proxmox/pull/558).
+- proxmox_kvm - add ``agent_type``, ``agent_freeze_fs`` and ``agent_fstrim_cloned_disks`` options to control the QEMU Guest Agent. When used, defaults are ``type=virtio``, ``freeze-fs-on-backup=1`` and ``fstrim_cloned_disks=0``.
+- proxmox_pct_remote connection plugin - ask the SSH server for the ``none`` authentication method when there is no key, agent key or password to offer, instead of failing with ``No authentication methods available``; servers that admit a client by its network identity, such as Tailscale SSH, accept it (https://github.com/ansible-collections/community.proxmox/issues/212, https://github.com/ansible-collections/community.proxmox/pull/542).
+- proxmox_pct_remote connection plugin - support pipelining, enabled with the ``pipelining`` setting (``ANSIBLE_PIPELINING``, ``ansible_pipelining``), which runs each module with a single ``pct exec`` instead of several. Commands that receive data on stdin run without a PTY, as with ``ansible.builtin.ssh`` (https://github.com/ansible-collections/community.proxmox/issues/548, https://github.com/ansible-collections/community.proxmox/pull/549).
+
+Bugfixes
+--------
+
+- proxmox - do not fail with ``KeyError: 'name'`` when the ``/cluster/resources`` entry of a container has no ``name`` yet, which happens for containers created in the last Proxmox VE stats cycle (https://github.com/ansible-collections/community.proxmox/issues/510, https://github.com/ansible-collections/community.proxmox/pull/551).
+- proxmox - keep the current MAC address of a network interface on update when ``netif`` does not set ``hwaddr``, instead of letting PVE generate a new one (https://github.com/ansible-collections/community.proxmox/issues/192, https://github.com/ansible-collections/community.proxmox/pull/562).
+- proxmox - serialize LXC tags as a semicolon-separated string when creating a container (https://github.com/ansible-collections/community.proxmox/issues/584, https://github.com/ansible-collections/community.proxmox/pull/585).
+- proxmox - set ``cpulimit`` instead of ``cpuunits`` from the ``cpus`` option when creating an LXC container, as is already done on update. New containers created with ``cpus`` now get a CPU limit and keep the default CPU weight. Existing containers are not changed and may still have a very low ``cpuunits`` value (https://github.com/ansible-collections/community.proxmox/issues/418, https://github.com/ansible-collections/community.proxmox/pull/603).
+- proxmox - validate a supplied ``node`` against the cluster nodes before making per-node API calls. An invalid or wrongly cased node name now fails with a message listing the available nodes instead of a misleading TLS certificate verification error (https://github.com/ansible-collections/community.proxmox/issues/489, https://github.com/ansible-collections/community.proxmox/pull/592).
+- proxmox - with ``state=present``, ``force=true``, and ``ostemplate``, fail before the existing container is removed if ``disk``, ``disk_volume``, ``mounts``, or ``mount_volumes`` names a volume of that container. Proxmox VE deletes the volume with the container, so the new container cannot use it (https://github.com/ansible-collections/community.proxmox/issues/178, https://github.com/ansible-collections/community.proxmox/pull/575).
+- proxmox - with ``state=present``, ``force=true``, and ``ostemplate``, remove an existing container before the module creates it again. Before, the module failed with ``CT <vmid> already exists``, because Proxmox VE uses ``force`` only to restore a backup (https://github.com/ansible-collections/community.proxmox/issues/178, https://github.com/ansible-collections/community.proxmox/pull/545).
+- proxmox - with ``state=stopped`` and ``force=true``, unmount a mounted container on its Proxmox VE node instead of passing the container hostname as the node name, and do not try to shut down the container after unmounting it (https://github.com/ansible-collections/community.proxmox/pull/552).
+- proxmox_backup - with ``wait=true``, treat a backup task that ended with ``WARNINGS: <count>`` as successful instead of waiting for it until ``wait_timeout`` and failing.
+- proxmox_backup_schedule - skip backup jobs that select all guests or a pool when removing a guest from every job, instead of failing with ``KeyError 'vmid'``; adding a guest to or removing it from such a job by ``backup_id`` now fails with a clear message.
+- proxmox_ceph_pool, proxmox_disk - query Proxmox task status once when the timeout is zero instead of raising a TypeError (https://github.com/ansible-collections/community.proxmox/pull/590).
+- proxmox_ceph_pool, proxmox_disk, proxmox_acme_account, proxmox_acme_certificate - treat a task that ended with ``WARNINGS: <count>`` as successful, as Proxmox VE does, instead of failing the module.
+- proxmox_cluster - wait for the cluster create or join task to finish, and fail if the task fails. Before, the module reported a change when the API accepted the request, also if the task failed later (https://github.com/ansible-collections/community.proxmox/issues/196, https://github.com/ansible-collections/community.proxmox/pull/544).
+- proxmox_cluster_ha_rules - pass the ``affinity`` option to the Proxmox API for rules of type ``node-affinity``. Previously it was silently ignored, so ``affinity=negative`` created or kept a positive node affinity rule, which pins the HA resources to the given nodes instead of keeping them away from them (https://github.com/ansible-collections/community.proxmox/issues/556).
+- proxmox_kvm - fail as soon as a Proxmox VE task (for example a clone) stops with an error, instead of waiting until ``timeout`` and reporting a timeout (https://github.com/ansible-collections/community.proxmox/issues/540).
+- proxmox_kvm - pass ``description`` to the Proxmox VE API when cloning a VM, instead of silently dropping it (https://github.com/ansible-collections/community.proxmox/issues/572).
+- proxmox_kvm - wait for the template conversion task to finish for ``state=template``, so that the next task does not see a VM that is still being converted, and stop a running VM with ``force=true`` instead of failing with ``'ProxmoxKvmAnsible' object has no attribute 'stop_instance'`` (https://github.com/ansible-collections/community.proxmox/issues/410).
+- proxmox_node - fix Wake-on-LAN via `power_state` option always failing (https://github.com/ansible-collections/community.proxmox/pull/582).
+- proxmox_pct_remote connection plugin - run the whole command in a shell inside the container. Before, shell syntax such as ``;``, ``&&`` or ``|`` in a command (for example a ``raw`` task without ``executable``) was parsed by the shell on the Proxmox node, so everything after the first command ran on the node instead of in the container (https://github.com/ansible-collections/community.proxmox/issues/583).
+- proxmox_snap - report ``changed=true`` in check mode when a snapshot would be created or removed, instead of ``changed=false`` with a "would be created" or "would be removed" message.
+- proxmox_storage - do not report a change with ``update=true`` when the API returns ``content`` or ``nodes`` in a different order than the task lists them.
+- proxmox_storage - in check mode, build the ``after`` side of the diff from the current storage with the pending update applied, so properties set by Proxmox (such as ``shared`` on NFS storages) are no longer shown as removed, and a storage that would be deleted shows as ``None`` (https://github.com/ansible-collections/community.proxmox/issues/586, https://github.com/ansible-collections/community.proxmox/pull/587).
+- proxmox_tasks_info - do not set ``failed=true`` on tasks that ended with ``WARNINGS: <count>``.
+- proxmox_template - store an uploaded file under the name given in ``template`` instead of always using the file name of ``src`` (https://github.com/ansible-collections/community.proxmox/issues/507).
+- proxmox_user - avoid early exit before handling user's password (https://github.com/ansible-collections/community.proxmox/pull/516).
+- proxmox_user - compare ``groups`` regardless of order, so a user whose groups are listed in another order than the API returns them is no longer updated and reported as changed on every run.
+- proxmox_user - do not delete the API tokens of an existing user when the ``tokens`` option is not set. Use ``tokens`` with an empty list to remove all tokens (https://github.com/ansible-collections/community.proxmox/issues/594, https://github.com/ansible-collections/community.proxmox/pull/595).
+- proxmox_vm_info - return the network information of running guests again when ``network=true`` is used without ``config``; since 2.1.0 it was only returned together with the configuration (https://github.com/ansible-collections/community.proxmox/issues/560, https://github.com/ansible-collections/community.proxmox/pull/563).
+
+New Modules
+-----------
+
+- community.proxmox.proxmox_ceph_init - Initialize a Ceph cluster on a Proxmox VE node.
+
 v2.1.0
 ======
 
