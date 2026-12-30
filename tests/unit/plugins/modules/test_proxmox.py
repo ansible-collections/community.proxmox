@@ -59,7 +59,7 @@ class TestLxcCpus(unittest.TestCase):
     @patch.object(ProxmoxAnsible, "module", create=True)
     def test_create_maps_cpus_to_cpulimit(self, mock_module, mock_api, mock_version, mock_init):
         create_kwargs = self.create_container(cpus=2)
-        assert create_kwargs["cpulimit"] == 2
+        assert create_kwargs["cpulimit"] == 2  # noqa: PLR2004
         assert "cpuunits" not in create_kwargs
         assert "cpus" not in create_kwargs
 
@@ -69,8 +69,8 @@ class TestLxcCpus(unittest.TestCase):
     @patch.object(ProxmoxAnsible, "module", create=True)
     def test_create_keeps_explicit_cpuunits(self, mock_module, mock_api, mock_version, mock_init):
         create_kwargs = self.create_container(cpus=2, cpuunits=200)
-        assert create_kwargs["cpulimit"] == 2
-        assert create_kwargs["cpuunits"] == 200
+        assert create_kwargs["cpulimit"] == 2  # noqa: PLR2004
+        assert create_kwargs["cpuunits"] == 200  # noqa: PLR2004
 
     @patch.object(ProxmoxAnsible, "__init__", return_value=None)
     @patch.object(ProxmoxAnsible, "version", return_value=LooseVersion("9.0"))
@@ -83,7 +83,7 @@ class TestLxcCpus(unittest.TestCase):
         config.get.return_value = {"hostname": "c1"}
         lxc_ansible.update_lxc_instance(100, "node1", cpus=2)
         put_kwargs = config.put.call_args[1]
-        assert put_kwargs["cpulimit"] == 2
+        assert put_kwargs["cpulimit"] == 2  # noqa: PLR2004
         assert "cpuunits" not in put_kwargs
 
 

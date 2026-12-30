@@ -2,4 +2,5 @@
 bugfixes:
   - proxmox - set ``cpulimit`` instead of ``cpuunits`` from the ``cpus`` option when creating an LXC container, as is already done on update.
     New containers created with ``cpus`` now get a CPU limit and keep the default CPU weight. Existing containers are not changed
-    and may still have a very low ``cpuunits`` value (https://github.com/ansible-collections/community.proxmox/issues/418).
+    and may still have a very low ``cpuunits`` value (https://github.com/ansible-collections/community.proxmox/issues/418,
+    https://github.com/ansible-collections/community.proxmox/pull/603).
