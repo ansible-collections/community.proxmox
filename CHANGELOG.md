@@ -2,72 +2,134 @@
 
 **Topics**
 
-- <a href="#v2-1-0">v2\.1\.0</a>
+- <a href="#v2-2-0">v2\.2\.0</a>
     - <a href="#release-summary">Release Summary</a>
     - <a href="#minor-changes">Minor Changes</a>
-    - <a href="#deprecated-features">Deprecated Features</a>
     - <a href="#bugfixes">Bugfixes</a>
     - <a href="#new-modules">New Modules</a>
-- <a href="#v2-0-0">v2\.0\.0</a>
+- <a href="#v2-1-0">v2\.1\.0</a>
     - <a href="#release-summary-1">Release Summary</a>
     - <a href="#minor-changes-1">Minor Changes</a>
-    - <a href="#breaking-changes--porting-guide">Breaking Changes / Porting Guide</a>
+    - <a href="#deprecated-features">Deprecated Features</a>
     - <a href="#bugfixes-1">Bugfixes</a>
+    - <a href="#new-modules-1">New Modules</a>
+- <a href="#v2-0-0">v2\.0\.0</a>
+    - <a href="#release-summary-2">Release Summary</a>
+    - <a href="#minor-changes-2">Minor Changes</a>
+    - <a href="#breaking-changes--porting-guide">Breaking Changes / Porting Guide</a>
+    - <a href="#bugfixes-2">Bugfixes</a>
     - <a href="#new-plugins">New Plugins</a>
         - <a href="#connection">Connection</a>
-    - <a href="#new-modules-1">New Modules</a>
-- <a href="#v1-6-0">v1\.6\.0</a>
-    - <a href="#release-summary-2">Release Summary</a>
-    - <a href="#major-changes">Major Changes</a>
-    - <a href="#minor-changes-2">Minor Changes</a>
-    - <a href="#deprecated-features-1">Deprecated Features</a>
-    - <a href="#bugfixes-2">Bugfixes</a>
     - <a href="#new-modules-2">New Modules</a>
-- <a href="#v1-5-0">v1\.5\.0</a>
+- <a href="#v1-6-0">v1\.6\.0</a>
     - <a href="#release-summary-3">Release Summary</a>
+    - <a href="#major-changes">Major Changes</a>
     - <a href="#minor-changes-3">Minor Changes</a>
+    - <a href="#deprecated-features-1">Deprecated Features</a>
     - <a href="#bugfixes-3">Bugfixes</a>
     - <a href="#new-modules-3">New Modules</a>
-- <a href="#v1-4-0">v1\.4\.0</a>
+- <a href="#v1-5-0">v1\.5\.0</a>
     - <a href="#release-summary-4">Release Summary</a>
     - <a href="#minor-changes-4">Minor Changes</a>
     - <a href="#bugfixes-4">Bugfixes</a>
     - <a href="#new-modules-4">New Modules</a>
-- <a href="#v1-3-0">v1\.3\.0</a>
+- <a href="#v1-4-0">v1\.4\.0</a>
     - <a href="#release-summary-5">Release Summary</a>
     - <a href="#minor-changes-5">Minor Changes</a>
     - <a href="#bugfixes-5">Bugfixes</a>
     - <a href="#new-modules-5">New Modules</a>
-- <a href="#v1-2-0">v1\.2\.0</a>
+- <a href="#v1-3-0">v1\.3\.0</a>
     - <a href="#release-summary-6">Release Summary</a>
     - <a href="#minor-changes-6">Minor Changes</a>
+    - <a href="#bugfixes-6">Bugfixes</a>
     - <a href="#new-modules-6">New Modules</a>
-- <a href="#v1-1-0">v1\.1\.0</a>
+- <a href="#v1-2-0">v1\.2\.0</a>
     - <a href="#release-summary-7">Release Summary</a>
     - <a href="#minor-changes-7">Minor Changes</a>
-    - <a href="#bugfixes-6">Bugfixes</a>
     - <a href="#new-modules-7">New Modules</a>
-- <a href="#v1-0-1">v1\.0\.1</a>
+- <a href="#v1-1-0">v1\.1\.0</a>
     - <a href="#release-summary-8">Release Summary</a>
     - <a href="#minor-changes-8">Minor Changes</a>
-- <a href="#v1-0-0">v1\.0\.0</a>
-    - <a href="#release-summary-9">Release Summary</a>
-    - <a href="#minor-changes-9">Minor Changes</a>
-    - <a href="#breaking-changes--porting-guide-1">Breaking Changes / Porting Guide</a>
     - <a href="#bugfixes-7">Bugfixes</a>
     - <a href="#new-modules-8">New Modules</a>
-- <a href="#v0-1-0">v0\.1\.0</a>
+- <a href="#v1-0-1">v1\.0\.1</a>
+    - <a href="#release-summary-9">Release Summary</a>
+    - <a href="#minor-changes-9">Minor Changes</a>
+- <a href="#v1-0-0">v1\.0\.0</a>
     - <a href="#release-summary-10">Release Summary</a>
+    - <a href="#minor-changes-10">Minor Changes</a>
+    - <a href="#breaking-changes--porting-guide-1">Breaking Changes / Porting Guide</a>
+    - <a href="#bugfixes-8">Bugfixes</a>
+    - <a href="#new-modules-9">New Modules</a>
+- <a href="#v0-1-0">v0\.1\.0</a>
+    - <a href="#release-summary-11">Release Summary</a>
 
-<a id="v2-1-0"></a>
-## v2\.1\.0
+<a id="v2-2-0"></a>
+## v2\.2\.0
 
 <a id="release-summary"></a>
 ### Release Summary
 
-See [https\://github\.com/ansible\-collections/community\.proxmox/blob/main/CHANGELOG\.rst](https\://github\.com/ansible\-collections/community\.proxmox/blob/main/CHANGELOG\.rst) for all changes\.
+This is the minor release of the <code>community\.proxmox</code> collection\.
+This changelog contains all changes to the modules and plugins in this collection
+that have been made after the previous release\.
 
 <a id="minor-changes"></a>
+### Minor Changes
+
+* proxmox\_ceph\_init \- add a module to initialize a Ceph cluster through the PVE API\.
+* proxmox\_cluster \- add the <code>timeout</code> option\. It sets the time in seconds that the module waits for the cluster create or join task \([https\://github\.com/ansible\-collections/community\.proxmox/issues/196](https\://github\.com/ansible\-collections/community\.proxmox/issues/196)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/544](https\://github\.com/ansible\-collections/community\.proxmox/pull/544)\)\.
+* proxmox\_domain \- add <code>ldap\_group\_dn</code> parameter \(alias <code>ad\_group\_dn</code>\) to set the LDAP base domain name for group sync \([https\://github\.com/ansible\-collections/community\.proxmox/pull/558](https\://github\.com/ansible\-collections/community\.proxmox/pull/558)\)\.
+* proxmox\_kvm \- add <code>agent\_type</code>\, <code>agent\_freeze\_fs</code> and <code>agent\_fstrim\_cloned\_disks</code> options to control the QEMU Guest Agent\. When used\, defaults are <code>type\=virtio</code>\, <code>freeze\-fs\-on\-backup\=1</code> and <code>fstrim\_cloned\_disks\=0</code>\.
+* proxmox\_pct\_remote connection plugin \- ask the SSH server for the <code>none</code> authentication method when there is no key\, agent key or password to offer\, instead of failing with <code>No authentication methods available</code>\; servers that admit a client by its network identity\, such as Tailscale SSH\, accept it \([https\://github\.com/ansible\-collections/community\.proxmox/issues/212](https\://github\.com/ansible\-collections/community\.proxmox/issues/212)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/542](https\://github\.com/ansible\-collections/community\.proxmox/pull/542)\)\.
+* proxmox\_pct\_remote connection plugin \- support pipelining\, enabled with the <code>pipelining</code> setting \(<code>ANSIBLE\_PIPELINING</code>\, <code>ansible\_pipelining</code>\)\, which runs each module with a single <code>pct exec</code> instead of several\. Commands that receive data on stdin run without a PTY\, as with <code>ansible\.builtin\.ssh</code> \([https\://github\.com/ansible\-collections/community\.proxmox/issues/548](https\://github\.com/ansible\-collections/community\.proxmox/issues/548)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/549](https\://github\.com/ansible\-collections/community\.proxmox/pull/549)\)\.
+
+<a id="bugfixes"></a>
+### Bugfixes
+
+* proxmox \- do not fail with <code>KeyError\: \'name\'</code> when the <code>/cluster/resources</code> entry of a container has no <code>name</code> yet\, which happens for containers created in the last Proxmox VE stats cycle \([https\://github\.com/ansible\-collections/community\.proxmox/issues/510](https\://github\.com/ansible\-collections/community\.proxmox/issues/510)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/551](https\://github\.com/ansible\-collections/community\.proxmox/pull/551)\)\.
+* proxmox \- keep the current MAC address of a network interface on update when <code>netif</code> does not set <code>hwaddr</code>\, instead of letting PVE generate a new one \([https\://github\.com/ansible\-collections/community\.proxmox/issues/192](https\://github\.com/ansible\-collections/community\.proxmox/issues/192)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/562](https\://github\.com/ansible\-collections/community\.proxmox/pull/562)\)\.
+* proxmox \- serialize LXC tags as a semicolon\-separated string when creating a container \([https\://github\.com/ansible\-collections/community\.proxmox/issues/584](https\://github\.com/ansible\-collections/community\.proxmox/issues/584)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/585](https\://github\.com/ansible\-collections/community\.proxmox/pull/585)\)\.
+* proxmox \- set <code>cpulimit</code> instead of <code>cpuunits</code> from the <code>cpus</code> option when creating an LXC container\, as is already done on update\. New containers created with <code>cpus</code> now get a CPU limit and keep the default CPU weight\. Existing containers are not changed and may still have a very low <code>cpuunits</code> value \([https\://github\.com/ansible\-collections/community\.proxmox/issues/418](https\://github\.com/ansible\-collections/community\.proxmox/issues/418)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/603](https\://github\.com/ansible\-collections/community\.proxmox/pull/603)\)\.
+* proxmox \- validate a supplied <code>node</code> against the cluster nodes before making per\-node API calls\. An invalid or wrongly cased node name now fails with a message listing the available nodes instead of a misleading TLS certificate verification error \([https\://github\.com/ansible\-collections/community\.proxmox/issues/489](https\://github\.com/ansible\-collections/community\.proxmox/issues/489)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/592](https\://github\.com/ansible\-collections/community\.proxmox/pull/592)\)\.
+* proxmox \- with <code>state\=present</code>\, <code>force\=true</code>\, and <code>ostemplate</code>\, fail before the existing container is removed if <code>disk</code>\, <code>disk\_volume</code>\, <code>mounts</code>\, or <code>mount\_volumes</code> names a volume of that container\. Proxmox VE deletes the volume with the container\, so the new container cannot use it \([https\://github\.com/ansible\-collections/community\.proxmox/issues/178](https\://github\.com/ansible\-collections/community\.proxmox/issues/178)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/575](https\://github\.com/ansible\-collections/community\.proxmox/pull/575)\)\.
+* proxmox \- with <code>state\=present</code>\, <code>force\=true</code>\, and <code>ostemplate</code>\, remove an existing container before the module creates it again\. Before\, the module failed with <code>CT \<vmid\> already exists</code>\, because Proxmox VE uses <code>force</code> only to restore a backup \([https\://github\.com/ansible\-collections/community\.proxmox/issues/178](https\://github\.com/ansible\-collections/community\.proxmox/issues/178)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/545](https\://github\.com/ansible\-collections/community\.proxmox/pull/545)\)\.
+* proxmox \- with <code>state\=stopped</code> and <code>force\=true</code>\, unmount a mounted container on its Proxmox VE node instead of passing the container hostname as the node name\, and do not try to shut down the container after unmounting it \([https\://github\.com/ansible\-collections/community\.proxmox/pull/552](https\://github\.com/ansible\-collections/community\.proxmox/pull/552)\)\.
+* proxmox\_backup \- with <code>wait\=true</code>\, treat a backup task that ended with <code>WARNINGS\: \<count\></code> as successful instead of waiting for it until <code>wait\_timeout</code> and failing\.
+* proxmox\_backup\_schedule \- skip backup jobs that select all guests or a pool when removing a guest from every job\, instead of failing with <code>KeyError \'vmid\'</code>\; adding a guest to or removing it from such a job by <code>backup\_id</code> now fails with a clear message\.
+* proxmox\_ceph\_pool\, proxmox\_disk \- query Proxmox task status once when the timeout is zero instead of raising a TypeError \([https\://github\.com/ansible\-collections/community\.proxmox/pull/590](https\://github\.com/ansible\-collections/community\.proxmox/pull/590)\)\.
+* proxmox\_ceph\_pool\, proxmox\_disk\, proxmox\_acme\_account\, proxmox\_acme\_certificate \- treat a task that ended with <code>WARNINGS\: \<count\></code> as successful\, as Proxmox VE does\, instead of failing the module\.
+* proxmox\_cluster \- wait for the cluster create or join task to finish\, and fail if the task fails\. Before\, the module reported a change when the API accepted the request\, also if the task failed later \([https\://github\.com/ansible\-collections/community\.proxmox/issues/196](https\://github\.com/ansible\-collections/community\.proxmox/issues/196)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/544](https\://github\.com/ansible\-collections/community\.proxmox/pull/544)\)\.
+* proxmox\_cluster\_ha\_rules \- pass the <code>affinity</code> option to the Proxmox API for rules of type <code>node\-affinity</code>\. Previously it was silently ignored\, so <code>affinity\=negative</code> created or kept a positive node affinity rule\, which pins the HA resources to the given nodes instead of keeping them away from them \([https\://github\.com/ansible\-collections/community\.proxmox/issues/556](https\://github\.com/ansible\-collections/community\.proxmox/issues/556)\)\.
+* proxmox\_kvm \- fail as soon as a Proxmox VE task \(for example a clone\) stops with an error\, instead of waiting until <code>timeout</code> and reporting a timeout \([https\://github\.com/ansible\-collections/community\.proxmox/issues/540](https\://github\.com/ansible\-collections/community\.proxmox/issues/540)\)\.
+* proxmox\_kvm \- pass <code>description</code> to the Proxmox VE API when cloning a VM\, instead of silently dropping it \([https\://github\.com/ansible\-collections/community\.proxmox/issues/572](https\://github\.com/ansible\-collections/community\.proxmox/issues/572)\)\.
+* proxmox\_kvm \- wait for the template conversion task to finish for <code>state\=template</code>\, so that the next task does not see a VM that is still being converted\, and stop a running VM with <code>force\=true</code> instead of failing with <code>\'ProxmoxKvmAnsible\' object has no attribute \'stop\_instance\'</code> \([https\://github\.com/ansible\-collections/community\.proxmox/issues/410](https\://github\.com/ansible\-collections/community\.proxmox/issues/410)\)\.
+* proxmox\_node \- fix Wake\-on\-LAN via <em class="title-reference">power\_state</em> option always failing \([https\://github\.com/ansible\-collections/community\.proxmox/pull/582](https\://github\.com/ansible\-collections/community\.proxmox/pull/582)\)\.
+* proxmox\_pct\_remote connection plugin \- run the whole command in a shell inside the container\. Before\, shell syntax such as <code>\;</code>\, <code>\&\&</code> or <code>\|</code> in a command \(for example a <code>raw</code> task without <code>executable</code>\) was parsed by the shell on the Proxmox node\, so everything after the first command ran on the node instead of in the container \([https\://github\.com/ansible\-collections/community\.proxmox/issues/583](https\://github\.com/ansible\-collections/community\.proxmox/issues/583)\)\.
+* proxmox\_snap \- report <code>changed\=true</code> in check mode when a snapshot would be created or removed\, instead of <code>changed\=false</code> with a \"would be created\" or \"would be removed\" message\.
+* proxmox\_storage \- do not report a change with <code>update\=true</code> when the API returns <code>content</code> or <code>nodes</code> in a different order than the task lists them\.
+* proxmox\_storage \- in check mode\, build the <code>after</code> side of the diff from the current storage with the pending update applied\, so properties set by Proxmox \(such as <code>shared</code> on NFS storages\) are no longer shown as removed\, and a storage that would be deleted shows as <code>None</code> \([https\://github\.com/ansible\-collections/community\.proxmox/issues/586](https\://github\.com/ansible\-collections/community\.proxmox/issues/586)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/587](https\://github\.com/ansible\-collections/community\.proxmox/pull/587)\)\.
+* proxmox\_tasks\_info \- do not set <code>failed\=true</code> on tasks that ended with <code>WARNINGS\: \<count\></code>\.
+* proxmox\_template \- store an uploaded file under the name given in <code>template</code> instead of always using the file name of <code>src</code> \([https\://github\.com/ansible\-collections/community\.proxmox/issues/507](https\://github\.com/ansible\-collections/community\.proxmox/issues/507)\)\.
+* proxmox\_user \- avoid early exit before handling user\'s password \([https\://github\.com/ansible\-collections/community\.proxmox/pull/516](https\://github\.com/ansible\-collections/community\.proxmox/pull/516)\)\.
+* proxmox\_user \- compare <code>groups</code> regardless of order\, so a user whose groups are listed in another order than the API returns them is no longer updated and reported as changed on every run\.
+* proxmox\_user \- do not delete the API tokens of an existing user when the <code>tokens</code> option is not set\. Use <code>tokens</code> with an empty list to remove all tokens \([https\://github\.com/ansible\-collections/community\.proxmox/issues/594](https\://github\.com/ansible\-collections/community\.proxmox/issues/594)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/595](https\://github\.com/ansible\-collections/community\.proxmox/pull/595)\)\.
+* proxmox\_vm\_info \- return the network information of running guests again when <code>network\=true</code> is used without <code>config</code>\; since 2\.1\.0 it was only returned together with the configuration \([https\://github\.com/ansible\-collections/community\.proxmox/issues/560](https\://github\.com/ansible\-collections/community\.proxmox/issues/560)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/563](https\://github\.com/ansible\-collections/community\.proxmox/pull/563)\)\.
+
+<a id="new-modules"></a>
+### New Modules
+
+* community\.proxmox\.proxmox\_ceph\_init \- Initialize a Ceph cluster on a Proxmox VE node\.
+
+<a id="v2-1-0"></a>
+## v2\.1\.0
+
+<a id="release-summary-1"></a>
+### Release Summary
+
+See [https\://github\.com/ansible\-collections/community\.proxmox/blob/main/CHANGELOG\.rst](https\://github\.com/ansible\-collections/community\.proxmox/blob/main/CHANGELOG\.rst) for all changes\.
+
+<a id="minor-changes-1"></a>
 ### Minor Changes
 
 * inventory \- allow to customize generated ansible\_hostname \([https\://github\.com/ansible\-collections/community\.proxmox/pull/471](https\://github\.com/ansible\-collections/community\.proxmox/pull/471)\)\.
@@ -107,7 +169,7 @@ See [https\://github\.com/ansible\-collections/community\.proxmox/blob/main/CHAN
 * proxmox\_node\_firewall \- add deprecation notice for <code>proxmox\_node\_firewall</code> module\. This module will be renamed to <code>proxmox\_node\_firewall\_options</code> in 3\.0\.0\.
 * proxmox\_node\_firewall\_info \- add deprecation notice for <code>proxmox\_node\_firewall\_info</code> module\. This module will be renamed to <code>proxmox\_node\_firewall\_options\_info</code> in 3\.0\.0\.
 
-<a id="bugfixes"></a>
+<a id="bugfixes-1"></a>
 ### Bugfixes
 
 * All modules \- support both API token authentication formats\: <code>api\_token\_id\: username\@realm\!tokenid</code> \(recommended\) and <code>api\_user\: username\@realm</code> with <code>api\_token\_id\: tokenid</code>\. Previously\, the documented format with embedded user in the token ID was not working \([https\://github\.com/ansible\-collections/community\.proxmox/issues/475](https\://github\.com/ansible\-collections/community\.proxmox/issues/475)\)\.
@@ -141,7 +203,7 @@ See [https\://github\.com/ansible\-collections/community\.proxmox/blob/main/CHAN
 * proxmox\_vm\_info \- ignore errors when retrieving VM network info if the QEMU guest agent is not running \([https\://github\.com/ansible\-collections/community\.proxmox/pull/507](https\://github\.com/ansible\-collections/community\.proxmox/pull/507)\)\.
 * proxmox\_vm\_info \- skip VM network info when VM is stopped \([https\://github\.com/ansible\-collections/community\.proxmox/pull/504](https\://github\.com/ansible\-collections/community\.proxmox/pull/504)\)\.
 
-<a id="new-modules"></a>
+<a id="new-modules-1"></a>
 ### New Modules
 
 * community\.proxmox\.proxmox\_cluster\_firewall\_security\_group \- Cluster firewall security group management for Proxmox VE\.
@@ -149,7 +211,7 @@ See [https\://github\.com/ansible\-collections/community\.proxmox/blob/main/CHAN
 <a id="v2-0-0"></a>
 ## v2\.0\.0
 
-<a id="release-summary-1"></a>
+<a id="release-summary-2"></a>
 ### Release Summary
 
 This is the major release of the <code>community\.proxmox</code> collection\.
@@ -158,7 +220,7 @@ that have been made after the previous release\.
 
 Please note that this version of the collection now requires proxmoxer 2\.3\.0 or higher\.
 
-<a id="minor-changes-1"></a>
+<a id="minor-changes-2"></a>
 ### Minor Changes
 
 * proxmox \- add <code>destroy\_unreferenced\_disks</code> parameter \([https\://github\.com/ansible\-collections/community\.proxmox/pull/422](https\://github\.com/ansible\-collections/community\.proxmox/pull/422)\)\.
@@ -191,7 +253,7 @@ Please note that this version of the collection now requires proxmoxer 2\.3\.0 o
 
 * proxmox\_pool\_member \- move <em class="title-reference">member</em> parameter to a <em class="title-reference">members</em> list to manage multiple pool members at once\. Add a new <em class="title-reference">exclusive</em> parameter to switch between full and incremental mode \([https\://github\.com/ansible\-collections/community\.proxmox/pull/373](https\://github\.com/ansible\-collections/community\.proxmox/pull/373) / issue [https\://github\.com/ansible\-collections/community\.proxmox/issues/320](https\://github\.com/ansible\-collections/community\.proxmox/issues/320)\)\.
 
-<a id="bugfixes-1"></a>
+<a id="bugfixes-2"></a>
 ### Bugfixes
 
 * proxmox \- fix <code>tags</code> always being reported as changed on LXC container updates because the list value was compared against Proxmox\'s semicolon\-delimited string form \([https\://github\.com/ansible\-collections/community\.proxmox/pull/415](https\://github\.com/ansible\-collections/community\.proxmox/pull/415)\)\.
@@ -219,7 +281,7 @@ Please note that this version of the collection now requires proxmoxer 2\.3\.0 o
 
 * community\.proxmox\.proxmox\_qemu\_api \- Connect to QEMU VMs via the Proxmox guest agent API\.
 
-<a id="new-modules-1"></a>
+<a id="new-modules-2"></a>
 ### New Modules
 
 * community\.proxmox\.proxmox\_acme\_account \- Manages an ACME account\.
@@ -238,7 +300,7 @@ Please note that this version of the collection now requires proxmoxer 2\.3\.0 o
 <a id="v1-6-0"></a>
 ## v1\.6\.0
 
-<a id="release-summary-2"></a>
+<a id="release-summary-3"></a>
 ### Release Summary
 
 This is the minor release of the <code>community\.proxmox</code> collection\.
@@ -250,7 +312,7 @@ that have been made after the previous release\.
 
 * proxmox \- Add ca\_path option to specify a ca\-certificate for tls validation \([https\://github\.com/ansible\-collections/community\.proxmox/pull/256](https\://github\.com/ansible\-collections/community\.proxmox/pull/256)\)\.
 
-<a id="minor-changes-2"></a>
+<a id="minor-changes-3"></a>
 ### Minor Changes
 
 * inventory plugin \- add want\_post\_filtering\_facts to delay fact gathering until filtering has completed \([https\://github\.com/ansible\-collections/community\.proxmox/pull/261](https\://github\.com/ansible\-collections/community\.proxmox/pull/261)\)\.
@@ -268,7 +330,7 @@ that have been made after the previous release\.
 
 * proxmox \- Certificate verification default changes from <code>false</code> to <code>true</code> with version 2\.0\.0 \([https\://github\.com/ansible\-collections/community\.proxmox/pull/256](https\://github\.com/ansible\-collections/community\.proxmox/pull/256)\)\.
 
-<a id="bugfixes-2"></a>
+<a id="bugfixes-3"></a>
 ### Bugfixes
 
 * proxmox\_cluster \- make cluster join idempotent \([https\://github\.com/ansible\-collections/community\.proxmox/pull/244](https\://github\.com/ansible\-collections/community\.proxmox/pull/244)\)\.
@@ -276,7 +338,7 @@ that have been made after the previous release\.
 * proxmox\_firewall \- Enable ipsets on vm level and fix bugs regarding the cidr notation the proxmox api expects \([https\://github\.com/ansible\-collections/community\.proxmox/pull/248](https\://github\.com/ansible\-collections/community\.proxmox/pull/248)\)\.
 * proxmox\_role \- when privs is omitted\, keep existing role privileges unchanged instead of treating it as no privileges \([https\://github\.com/ansible\-collections/community\.proxmox/pull/284](https\://github\.com/ansible\-collections/community\.proxmox/pull/284)\)\.
 
-<a id="new-modules-2"></a>
+<a id="new-modules-3"></a>
 ### New Modules
 
 * community\.proxmox\.proxmox\_role \- Role management for Proxmox VE cluster\.
@@ -284,14 +346,14 @@ that have been made after the previous release\.
 <a id="v1-5-0"></a>
 ## v1\.5\.0
 
-<a id="release-summary-3"></a>
+<a id="release-summary-4"></a>
 ### Release Summary
 
 This is the minor release of the <code>community\.proxmox</code> collection\.
 This changelog contains all changes to the modules and plugins in this collection
 that have been made after the previous release\.
 
-<a id="minor-changes-3"></a>
+<a id="minor-changes-4"></a>
 ### Minor Changes
 
 * inventory plugin\, plugin\_utils \- replace deprecated <code>ansible\.module\_utils\.common\.\_collections\_compat</code> imports with <code>collections\.abc</code> from the Python standard library \([https\://github\.com/ansible\-collections/community\.proxmox/issues/241](https\://github\.com/ansible\-collections/community\.proxmox/issues/241)\)\.
@@ -306,7 +368,7 @@ that have been made after the previous release\.
 * proxmox\_storage \- fix passing nfs\_options to API payload \([https\://github\.com/ansible\-collections/community\.proxmox/issues/203](https\://github\.com/ansible\-collections/community\.proxmox/issues/203)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/221](https\://github\.com/ansible\-collections/community\.proxmox/pull/221)\)\.
 * proxmox\_storage \- fixed CIFS authentication by sending username and password parameters to proxmoxer \([https\://github\.com/ansible\-collections/community\.proxmox/pull/214](https\://github\.com/ansible\-collections/community\.proxmox/pull/214)\)\.
 
-<a id="bugfixes-3"></a>
+<a id="bugfixes-4"></a>
 ### Bugfixes
 
 * proxmox all \- add missing timeout parameter to proxmoxer object creation \([https\://github\.com/ansible\-collections/community\.proxmox/pull/218](https\://github\.com/ansible\-collections/community\.proxmox/pull/218)\)\.
@@ -314,7 +376,7 @@ that have been made after the previous release\.
 * proxmox\_zone \- fix validation logic for VXLAN zones to accept either <code>fabric</code> or <code>peers</code> parameter\. Previously\, only <code>fabric</code> was accepted\, but Proxmox VE also supports creating VXLAN zones with a peer address list \([https\://github\.com/ansible\-collections/community\.proxmox/issues/216](https\://github\.com/ansible\-collections/community\.proxmox/issues/216)\)\.
 * remove wrong api endpoints and error messages from proxmod\_node certificate management\([https\://github\.com/ansible\-collections/community\.proxmox/pull/232](https\://github\.com/ansible\-collections/community\.proxmox/pull/232)\)\.
 
-<a id="new-modules-3"></a>
+<a id="new-modules-4"></a>
 ### New Modules
 
 * community\.proxmox\.proxmox\_ceph\_mds \- Add or delete Ceph Mds\.
@@ -325,14 +387,14 @@ that have been made after the previous release\.
 <a id="v1-4-0"></a>
 ## v1\.4\.0
 
-<a id="release-summary-4"></a>
+<a id="release-summary-5"></a>
 ### Release Summary
 
 This is the minor release of the <code>community\.proxmox</code> collection\.
 This changelog contains all changes to the modules and plugins in this collection
 that have been made after the previous release\.
 
-<a id="minor-changes-4"></a>
+<a id="minor-changes-5"></a>
 ### Minor Changes
 
 * proxmox \- Add delete parameter to delete settings \([https\://github\.com/ansible\-collections/community\.proxmox/pull/195](https\://github\.com/ansible\-collections/community\.proxmox/pull/195)\)\.
@@ -343,7 +405,7 @@ that have been made after the previous release\.
 * proxmox\_tasks\_info \- add source option to specify tasks to consider \([https\://github\.com/ansible\-collections/community\.proxmox/pull/179](https\://github\.com/ansible\-collections/community\.proxmox/pull/179)\)
 * proxmox\_template \-  Add \'import\' to allowed content types of proxmox\_template\, so disk images and can be used as disk images on VM creation \([https\://github\.com/ansible\-collections/community\.proxmox/pull/162](https\://github\.com/ansible\-collections/community\.proxmox/pull/162)\)\.
 
-<a id="bugfixes-4"></a>
+<a id="bugfixes-5"></a>
 ### Bugfixes
 
 * proxmox inventory plugin and proxmox module utils \- avoid Python 2 compatibility imports \([https\://github\.com/ansible\-collections/community\.proxmox/pull/175](https\://github\.com/ansible\-collections/community\.proxmox/pull/175)\)\.
@@ -353,7 +415,7 @@ that have been made after the previous release\.
 * proxmox\_user \- added a third case when testing for not\-yet\-existant user \([https\://github\.com/ansible\-collections/community\.proxmox/issues/163](https\://github\.com/ansible\-collections/community\.proxmox/issues/163)\)
 * proxmox\_vm\_info \- do not throw exception when iterating through machines and optional api results are missing \([https\://github\.com/ansible\-collections/community\.proxmox/pull/191](https\://github\.com/ansible\-collections/community\.proxmox/pull/191)\)
 
-<a id="new-modules-4"></a>
+<a id="new-modules-5"></a>
 ### New Modules
 
 * community\.proxmox\.proxmox\_cluster\_ha\_rules \- Management of HA rules\.
@@ -369,14 +431,14 @@ that have been made after the previous release\.
 <a id="v1-3-0"></a>
 ## v1\.3\.0
 
-<a id="release-summary-5"></a>
+<a id="release-summary-6"></a>
 ### Release Summary
 
 This is the minor release of the <code>community\.proxmox</code> collection\.
 This changelog contains all changes to the modules and plugins in this collection
 that have been made after the previous release\.
 
-<a id="minor-changes-5"></a>
+<a id="minor-changes-6"></a>
 ### Minor Changes
 
 * proxmox\* modules \- added fallback environment variables for <code>api\_token</code>\, <code>api\_secret</code>\, and <code>validate\_certs</code> \([https\://github\.com/ansible\-collections/community\.proxmox/issues/63](https\://github\.com/ansible\-collections/community\.proxmox/issues/63)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/136](https\://github\.com/ansible\-collections/community\.proxmox/pull/136)\)\.
@@ -385,12 +447,12 @@ that have been made after the previous release\.
 * proxmox\_kvm \- Add missing \'storage\' parameter to create\_vm\(\)\-call\.
 * proxmox\_kvm \- add new purge parameter to proxmox\_kvm module \([https\://github\.com/ansible\-collections/community\.proxmox/issues/60](https\://github\.com/ansible\-collections/community\.proxmox/issues/60)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/148](https\://github\.com/ansible\-collections/community\.proxmox/pull/148)\)\.
 
-<a id="bugfixes-5"></a>
+<a id="bugfixes-6"></a>
 ### Bugfixes
 
 * proxmox\_pct\_remote connection plugin \- avoid deprecated ansible\-core paramiko import helper\, import paramiko directly instead \([https\://github\.com/ansible\-collections/community\.proxmox/issues/146](https\://github\.com/ansible\-collections/community\.proxmox/issues/146)\, [https\://github\.com/ansible\-collections/community\.proxmox/pull/151](https\://github\.com/ansible\-collections/community\.proxmox/pull/151)\)\.
 
-<a id="new-modules-5"></a>
+<a id="new-modules-6"></a>
 ### New Modules
 
 * community\.proxmox\.proxmox\_storage \- Manage storage in PVE clusters and nodes\.
@@ -398,20 +460,20 @@ that have been made after the previous release\.
 <a id="v1-2-0"></a>
 ## v1\.2\.0
 
-<a id="release-summary-6"></a>
+<a id="release-summary-7"></a>
 ### Release Summary
 
 This is the minor release of the <code>community\.proxmox</code> collection\.
 This changelog contains all changes to the modules and plugins in this collection that have been made after the previous release\.
 
-<a id="minor-changes-6"></a>
+<a id="minor-changes-7"></a>
 ### Minor Changes
 
 * proxmox inventory plugin \- always provide basic information regardless of want\_facts \([https\://github\.com/ansible\-collections/community\.proxmox/pull/124](https\://github\.com/ansible\-collections/community\.proxmox/pull/124)\)\.
 * proxmox\_cluster \- cluster creation has been made idempotent \([https\://github\.com/ansible\-collections/community\.proxmox/pull/125](https\://github\.com/ansible\-collections/community\.proxmox/pull/125)\)\.
 * proxmox\_pct\_remote \- allow forward agent with paramiko \([https\://github\.com/ansible\-collections/community\.proxmox/pull/130](https\://github\.com/ansible\-collections/community\.proxmox/pull/130)\)\.
 
-<a id="new-modules-6"></a>
+<a id="new-modules-7"></a>
 ### New Modules
 
 * community\.proxmox\.proxmox\_group \- Group management for Proxmox VE cluster\.
@@ -421,25 +483,25 @@ This changelog contains all changes to the modules and plugins in this collectio
 <a id="v1-1-0"></a>
 ## v1\.1\.0
 
-<a id="release-summary-7"></a>
+<a id="release-summary-8"></a>
 ### Release Summary
 
 This is the minor release of the <code>community\.proxmox</code> collection\.
 This changelog contains all changes to the modules and plugins in this collection
 that have been made after the previous release\.
 
-<a id="minor-changes-7"></a>
+<a id="minor-changes-8"></a>
 ### Minor Changes
 
 * proxmox \- allow force deletion of LXC containers \([https\://github\.com/ansible\-collections/community\.proxmox/pull/105](https\://github\.com/ansible\-collections/community\.proxmox/pull/105)\)\.
 * proxmox \- validate the cluster name length \([https\://github\.com/ansible\-collections/community\.proxmox/pull/119](https\://github\.com/ansible\-collections/community\.proxmox/pull/119)\)\.
 
-<a id="bugfixes-6"></a>
+<a id="bugfixes-7"></a>
 ### Bugfixes
 
 * proxmox inventory plugin \- avoid using deprecated option when templating options \([https\://github\.com/ansible\-collections/community\.proxmox/pull/108](https\://github\.com/ansible\-collections/community\.proxmox/pull/108)\)\.
 
-<a id="new-modules-7"></a>
+<a id="new-modules-8"></a>
 ### New Modules
 
 * community\.proxmox\.proxmox\_access\_acl \- Manages ACLs on the Proxmox PVE cluster\.
@@ -449,14 +511,14 @@ that have been made after the previous release\.
 <a id="v1-0-1"></a>
 ## v1\.0\.1
 
-<a id="release-summary-8"></a>
+<a id="release-summary-9"></a>
 ### Release Summary
 
 This is a minor bugfix release for the <code>community\.proxmox</code> collections\.
 This changelog contains all changes to the modules and plugins in this collection
 that have been made after the previous release\.
 
-<a id="minor-changes-8"></a>
+<a id="minor-changes-9"></a>
 ### Minor Changes
 
 * proxmox module utils \- fix handling warnings in LXC tasks \([https\://github\.com/ansible\-collections/community\.proxmox/pull/104](https\://github\.com/ansible\-collections/community\.proxmox/pull/104)\)\.
@@ -464,12 +526,12 @@ that have been made after the previous release\.
 <a id="v1-0-0"></a>
 ## v1\.0\.0
 
-<a id="release-summary-9"></a>
+<a id="release-summary-10"></a>
 ### Release Summary
 
 This is the first stable release of the <code>community\.proxmox</code> collection since moving from <code>community\.general</code>\, released on 2025\-06\-08\.
 
-<a id="minor-changes-9"></a>
+<a id="minor-changes-10"></a>
 ### Minor Changes
 
 * proxmox \- add support for creating and updating containers in the same task \([https\://github\.com/ansible\-collections/community\.proxmox/pull/92](https\://github\.com/ansible\-collections/community\.proxmox/pull/92)\)\.
@@ -484,12 +546,12 @@ This is the first stable release of the <code>community\.proxmox</code> collecti
 * proxmox \- <code>update</code> and <code>force</code> are now mutually exclusive \([https\://github\.com/ansible\-collections/community\.proxmox/pull/92](https\://github\.com/ansible\-collections/community\.proxmox/pull/92)\)\.
 * proxmox \- the default of <code>update</code> changed from <code>false</code> to <code>true</code> \([https\://github\.com/ansible\-collections/community\.proxmox/pull/92](https\://github\.com/ansible\-collections/community\.proxmox/pull/92)\)\.
 
-<a id="bugfixes-7"></a>
+<a id="bugfixes-8"></a>
 ### Bugfixes
 
 * proxmox \- fix crash in module when the used on an existing LXC container with <code>state\=present</code> and <code>force\=true</code> \([https\://github\.com/ansible\-collections/community\.proxmox/pull/91](https\://github\.com/ansible\-collections/community\.proxmox/pull/91)\)\.
 
-<a id="new-modules-8"></a>
+<a id="new-modules-9"></a>
 ### New Modules
 
 * community\.proxmox\.proxmox\_backup\_schedule \- Schedule VM backups and removing them\.
@@ -499,7 +561,7 @@ This is the first stable release of the <code>community\.proxmox</code> collecti
 <a id="v0-1-0"></a>
 ## v0\.1\.0
 
-<a id="release-summary-10"></a>
+<a id="release-summary-11"></a>
 ### Release Summary
 
 This is the first community\.proxmox release\. It contains mainly the state of the Proxmox content in community\.general 10\.6\.0\.

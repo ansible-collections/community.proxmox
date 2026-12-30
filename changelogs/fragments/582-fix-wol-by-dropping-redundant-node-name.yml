@@ -1,3 +1,0 @@
----
-bugfixes:
-  - proxmox_node - fix Wake-on-LAN via `power_state` option always failing (https://github.com/ansible-collections/community.proxmox/pull/582).

@@ -708,7 +708,17 @@ class Connection(ConnectionBase):
                         f.write(f"{hostname} {keytype} {key.get_base64()}\n")
 
     def _build_pct_command(self, cmd: str) -> str:
-        cmd = ["/usr/sbin/pct", "exec", str(self.get_option("vmid")), "--", cmd]
+        # The node's login shell parses this line and pct exec does not use a shell, so hand the whole
+        # command to a shell inside the container. Otherwise anything after ; && | etc. runs on the node.
+        cmd = [
+            "/usr/sbin/pct",
+            "exec",
+            str(self.get_option("vmid")),
+            "--",
+            self._shell.executable,
+            "-c",
+            self._shell.quote(cmd),
+        ]
         if self.get_option("remote_user") != "root":
             cmd = [self.get_option("proxmox_become_method")] + cmd
             display.vvv(
