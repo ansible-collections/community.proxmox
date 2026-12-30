@@ -91,7 +91,9 @@ options:
     type: int
   cpus:
     description:
-      - Number of allocated cpus for instance.
+      - Limit of CPU usage for the instance, in number of CPUs. V(0) means no limit.
+      - For LXC containers, this sets the Proxmox VE option C(cpulimit).
+      - Use O(cores) to restrict the number of CPUs visible in the container and O(cpuunits) to set its CPU weight.
     type: int
   memory:
     description:
@@ -1280,7 +1282,7 @@ class ProxmoxLxcAnsible(ProxmoxAnsible):
 
         if self.VZ_TYPE == "lxc":
             if "cpus" in kwargs:
-                kwargs["cpuunits"] = kwargs.pop("cpus")
+                kwargs["cpulimit"] = kwargs.pop("cpus")
             kwargs.update(kwargs.pop("netif", {}))
         elif "mount_volumes" in kwargs:
             kwargs.pop("mount_volumes")

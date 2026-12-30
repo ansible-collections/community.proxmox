@@ -41,6 +41,52 @@ class TestUpdateLxcCmode(unittest.TestCase):
         assert put_kwargs["cmode"] == "tty"
 
 
+class TestLxcCpus(unittest.TestCase):
+    """'cpus' is the CPU usage limit (cpulimit), not the scheduler weight (cpuunits)."""
+
+    CREATE_ARGS = dict.fromkeys(("disk", "disk_volume", "mounts", "mount_volumes", "mount_devices"))
+
+    def create_container(self, **kwargs):
+        lxc_ansible = proxmox.ProxmoxLxcAnsible(MagicMock(spec=AnsibleModule))
+        lxc_ansible.VZ_TYPE = "lxc"
+        with patch.object(lxc_ansible, "check_ostemplate"), patch.object(lxc_ansible, "handle_api_timeout"):
+            lxc_ansible.create_lxc_instance(100, "node1", "local:vztmpl/t.tar.zst", 30, **self.CREATE_ARGS, **kwargs)
+        return lxc_ansible.proxmox_api.nodes("node1").lxc.create.call_args[1]
+
+    @patch.object(ProxmoxAnsible, "__init__", return_value=None)
+    @patch.object(ProxmoxAnsible, "version", return_value=LooseVersion("9.0"))
+    @patch.object(ProxmoxAnsible, "proxmox_api", create=True)
+    @patch.object(ProxmoxAnsible, "module", create=True)
+    def test_create_maps_cpus_to_cpulimit(self, mock_module, mock_api, mock_version, mock_init):
+        create_kwargs = self.create_container(cpus=2)
+        assert create_kwargs["cpulimit"] == 2  # noqa: PLR2004
+        assert "cpuunits" not in create_kwargs
+        assert "cpus" not in create_kwargs
+
+    @patch.object(ProxmoxAnsible, "__init__", return_value=None)
+    @patch.object(ProxmoxAnsible, "version", return_value=LooseVersion("9.0"))
+    @patch.object(ProxmoxAnsible, "proxmox_api", create=True)
+    @patch.object(ProxmoxAnsible, "module", create=True)
+    def test_create_keeps_explicit_cpuunits(self, mock_module, mock_api, mock_version, mock_init):
+        create_kwargs = self.create_container(cpus=2, cpuunits=200)
+        assert create_kwargs["cpulimit"] == 2  # noqa: PLR2004
+        assert create_kwargs["cpuunits"] == 200  # noqa: PLR2004
+
+    @patch.object(ProxmoxAnsible, "__init__", return_value=None)
+    @patch.object(ProxmoxAnsible, "version", return_value=LooseVersion("9.0"))
+    @patch.object(ProxmoxAnsible, "proxmox_api", create=True)
+    @patch.object(ProxmoxAnsible, "module", create=True)
+    def test_update_maps_cpus_to_cpulimit(self, mock_module, mock_api, mock_version, mock_init):
+        lxc_ansible = proxmox.ProxmoxLxcAnsible(MagicMock(spec=AnsibleModule))
+        lxc_ansible.VZ_TYPE = "lxc"
+        config = lxc_ansible.proxmox_api.nodes("node1").lxc(100).config
+        config.get.return_value = {"hostname": "c1"}
+        lxc_ansible.update_lxc_instance(100, "node1", cpus=2)
+        put_kwargs = config.put.call_args[1]
+        assert put_kwargs["cpulimit"] == 2  # noqa: PLR2004
+        assert "cpuunits" not in put_kwargs
+
+
 class TestLxcResourceWithoutName(unittest.TestCase):
     """PVE leaves out 'name' in /cluster/resources for a container created in the last stats cycle."""
 
