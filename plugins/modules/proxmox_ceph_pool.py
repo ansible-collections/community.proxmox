@@ -20,15 +20,14 @@ attributes:
 
 options:
     add_storages:
-        description: Add the new pool to the cluster storage configuration.
+        description:
+          - Add a storage entry backed by the pool (type C(rbd)).
+          - The module creates the entry itself, so a missing entry is also
+            added to an existing pool. Creating the entry can fail while
+            Proxmox VE activates it; the module polls for the entry until
+            I(api_timeout) is exhausted and succeeds as soon as it appears.
         required: false
         type: bool
-    application:
-        description: The Ceph pool application type.
-        required: false
-        type: str
-        choices: ["rbd", "cephfs", "rgw"]
-        default: rbd
     crush_rule:
         description: The rule to use for mapping object placement in the cluster.
         required: false
@@ -59,7 +58,11 @@ options:
         required: false
         type: int
     state:
-        description: Indicate whether the Ceph pool should be present (created if missing) or absent (deleted if it exists).
+        description:
+          - Indicate whether the Ceph pool should be present (created if
+            missing) or absent (deleted if it exists).
+          - C(state=absent) also removes a storage entry named I(name) that
+            references the pool, including leftovers of an earlier deletion.
         required: true
         choices: ['present', 'absent']
         type: str
@@ -97,7 +100,6 @@ EXAMPLES = r"""
     api_password: secret
     node: proxmox
     name: ceph-pool
-    application: rbd
     state: present
 
 - name: Add a ceph pool and storage
@@ -127,19 +129,21 @@ msg:
     returned: always
 """
 
+from time import monotonic, sleep
+
 from ansible.module_utils.common.text.converters import to_native
 
 from ansible_collections.community.proxmox.plugins.module_utils.proxmox import (
     ProxmoxAnsible,
     ansible_to_proxmox_bool,
     create_proxmox_module,
+    is_not_found_error,
 )
 
 
 def module_args():
     return dict(
         add_storages=dict(type="bool"),
-        application=dict(type="str", choices=["rbd", "cephfs", "rgw"], default="rbd"),
         crush_rule=dict(type="str"),
         min_size=dict(type="int"),
         name=dict(type="str", required=True),
@@ -163,7 +167,6 @@ class ProxmoxCephPoolAnsible(ProxmoxAnsible):
     def get_params(self):
         params_list = [
             "add_storages",
-            "application",
             "crush_rule",
             "node",
             "name",
@@ -186,11 +189,6 @@ class ProxmoxCephPoolAnsible(ProxmoxAnsible):
         for k, v in params.items():
             if k in ("add_storages", "node", "name"):
                 continue
-            if k == "application":
-                app_metadata = current.get("application_metadata") or {}
-                if v not in app_metadata:
-                    return False
-                continue
             if v != current.get(k):
                 return False
         return True
@@ -198,6 +196,60 @@ class ProxmoxCephPoolAnsible(ProxmoxAnsible):
     def check_pool(self, node, name):
         pools = self.proxmox_api.nodes(node).ceph.pool.get()
         return any(pool["pool_name"] == name for pool in pools)
+
+    def get_storage(self, name):
+        try:
+            return self.proxmox_api.storage.get(name)
+        except Exception as e:
+            if is_not_found_error(e):
+                return None
+            raise
+
+    def get_managed_storage(self, name, storage_type, match):
+        """Return the storage entry the module creates, or None."""
+        storage = self.get_storage(name)
+        if storage and storage.get("type") == storage_type and storage.get(match) == name:
+            return storage
+        return None
+
+    def check_storage(self, name):
+        return self.get_storage(name) is not None
+
+    def ensure_storage(self, name):
+        """Create the RBD storage entry PVE itself would add for the pool."""
+        if self.check_storage(name):
+            return False
+        if self.module.check_mode:
+            return True
+        # same values as $add_storage in PVE/API2/Ceph/Pool.pm
+        params = {"type": "rbd", "pool": name, "krbd": 0, "content": "images,rootdir"}
+
+        # PVE can take a while to activate the new entry, so POST once and poll
+        # for the entry.
+        last_error = None
+        try:
+            self.proxmox_api.storage.post(storage=name, **params)
+        except Exception as e:
+            last_error = e
+        else:
+            return True
+
+        deadline = monotonic() + max(self.module.params["api_timeout"], 1)
+        while not self.check_storage(name):
+            if monotonic() >= deadline:
+                self.module.fail_json(msg=f"Failed to add storage '{name}': {last_error}")
+            sleep(1)
+        return True
+
+    def remove_storage(self, name, storage_type, match):
+        """Remove the storage entry named after the Ceph pool, if it is ours."""
+        if not self.get_managed_storage(name, storage_type, match):
+            return False
+        try:
+            self.proxmox_api.storage(name).delete()
+        except Exception as e:
+            self.module.fail_json(msg=f"Failed to remove storage '{name}': {e}")
+        return True
 
     def get_pool(self, node, name):
         pools = self.proxmox_api.nodes(node).ceph.pool.get()
@@ -213,51 +265,68 @@ class ProxmoxCephPoolAnsible(ProxmoxAnsible):
     def add_pool(self):
         node = self.params["node"]
         name = self.params["name"]
+        add_storages = self.params.get("add_storages")
         self.get_node(node, strict=True)
+
         pool_params = self.get_params()
+        # PVE's pool API only adds a storage for a new pool, the entry is
+        # handled below instead.
+        pool_params.pop("add_storages", None)
+
         if self.check_pool(node, name):
             pool_current = self.get_pool(node, name)
             if self.is_equal(pool_params, pool_current):
-                self.module.exit_json(changed=False, msg=f"Ceph pool {name} already exists.")
+                changed = False
+                msg = f"Ceph pool {name} already exists."
+                if add_storages and self.ensure_storage(name):
+                    changed = True
+                    msg = f"Storage for Ceph pool {name} added."
+                self.module.exit_json(changed=changed, msg=msg)
             else:
-                # Remove add_storage : not in put parameters
-                pool_params.pop("add_storages", None)
                 if self.module.check_mode:
                     self.module.exit_json(changed=True, msg=f"Ceph pool {name} would be updated.")
-                else:
-                    current_task_id = self.proxmox_api.nodes(node).ceph.pool(name).put(**pool_params)
-                    task_success, fail_reason = self.api_task_complete(
-                        node, current_task_id, self.module.params["timeout"]
-                    )
-                    if task_success:
-                        self.module.exit_json(changed=True, msg=f"Ceph pool {name} updated.")
-                    else:
-                        self.module.fail_json(msg=f"Error occurred on task execution: {fail_reason}")
+                current_task_id = self.proxmox_api.nodes(node).ceph.pool(name).put(**pool_params)
+                task_success, fail_reason = self.api_task_complete(node, current_task_id, self.module.params["timeout"])
+                if not task_success:
+                    self.module.fail_json(msg=f"Error occurred on task execution: {fail_reason}")
+                changed = True
+                msg = f"Ceph pool {name} updated."
         elif self.module.check_mode:
             self.module.exit_json(changed=True, msg=f"Ceph pool {name} would be added.")
         else:
             current_task_id = self.proxmox_api.nodes(node).ceph.pool.create(**pool_params)
             task_success, fail_reason = self.api_task_complete(node, current_task_id, self.module.params["timeout"])
-            if task_success:
-                self.module.exit_json(changed=True, msg=f"Ceph pool {name} added.")
-            else:
+            if not task_success:
                 self.module.fail_json(msg=f"Error occurred on task execution: {fail_reason}")
+            changed = True
+            msg = f"Ceph pool {name} added."
+
+        if add_storages:
+            self.ensure_storage(name)
+        self.module.exit_json(changed=changed, msg=msg)
 
     def del_pool(self):
         node = self.params["node"]
         name = self.params["name"]
         self.get_node(node)
+
         if self.check_pool(node, name):
             if self.module.check_mode:
                 self.module.exit_json(changed=True, msg=f"Ceph pool {name} would be deleted.")
-            else:
-                current_task_id = self.proxmox_api.nodes(node).ceph.pool(name).delete()
-                task_success, fail_reason = self.api_task_complete(node, current_task_id, self.module.params["timeout"])
-                if task_success:
-                    self.module.exit_json(changed=True, msg=f"Ceph pool {name} deleted.")
-                else:
-                    self.module.fail_json(msg=f"Error occurred on task execution: {fail_reason}")
+            current_task_id = self.proxmox_api.nodes(node).ceph.pool(name).delete()
+            task_success, fail_reason = self.api_task_complete(node, current_task_id, self.module.params["timeout"])
+            if not task_success:
+                self.module.fail_json(msg=f"Error occurred on task execution: {fail_reason}")
+            # Remove the storage entry the module creates for the pool. Other
+            # rbd entries may point at the same pool and are left alone.
+            self.remove_storage(name, "rbd", "pool")
+            self.module.exit_json(changed=True, msg=f"Ceph pool {name} deleted.")
         else:
+            if self.get_managed_storage(name, "rbd", "pool"):
+                if self.module.check_mode:
+                    self.module.exit_json(changed=True, msg=f"Storage for Ceph pool {name} would be removed.")
+                self.remove_storage(name, "rbd", "pool")
+                self.module.exit_json(changed=True, msg=f"Storage for Ceph pool {name} removed.")
             self.module.exit_json(changed=False, msg=f"Ceph pool {name} not present.")
 
 
